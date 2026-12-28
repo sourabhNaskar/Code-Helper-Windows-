@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+body{margin:0;background:#fff;color:#18181b;font:13px Segoe UI,sans-serif;display:flex;gap:6px;align-items:center;height:40px;padding:0 6px;overflow:hidden;user-select:none}
+button{background:#fff;color:#18181b;border:1px solid #e4e4e7;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer;white-space:nowrap}
+.tab{display:flex;min-width:0}.tab button:first-child{overflow:hidden;text-overflow:ellipsis;max-width:190px;border-radius:8px 0 0 8px}
+.tab button+button{border-radius:0 8px 8px 0;border-left:0}
+.on button{background:#18181b;border-color:#18181b;color:#fff}
+</style></head><body>
+<div id="list" style="display:flex;gap:6px;min-width:0"></div>
+<button id="add" title="Open another chat">+ Chat</button>
+<button id="split">Side by side</button>
+<script>
+const $ = id => document.getElementById(id);
+let last = '';
+async function draw() {
+  const s = await tabs.list(), now = JSON.stringify(s);
+  if (now === last) return;
+  last = now; $('list').textContent = '';
+  for (const t of s.items) {
+    const box = document.createElement('div'); box.className = 'tab' + (t.on && !s.split ? ' on' : '');
+    const b = document.createElement('button'); b.textContent = (t.busy ? '⏳ ' : '') + t.no + '. ' + t.name; b.onclick = () => tabs.show(t.no).then(draw);
+    box.append(b);
+    if (s.items.length > 1) { const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Close tab (the chat stays saved)'; x.onclick = () => tabs.close(t.no).then(draw); box.append(x); }
+    $('list').append(box);
+  }
+  $('add').disabled = s.full;
+  $('split').textContent = s.split ? 'One at a time' : 'Side by side';
+}
+$('add').onclick = () => tabs.add().then(draw);
+$('split').onclick = () => tabs.split().then(draw);
+setInterval(draw, 500); draw();
+</script>
+</body></html>

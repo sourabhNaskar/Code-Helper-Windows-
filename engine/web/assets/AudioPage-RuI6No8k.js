@@ -1,0 +1,1 @@
+import{l as e}from"./i18n-0h8TZV3Y.js";import{t}from"./media-models-kiNXg_aZ.js";var n=e();function r(){return(0,n.jsx)(t,{modality:`audio`})}export{r as default};

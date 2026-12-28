@@ -1,0 +1,14 @@
+{
+  "name": "code-helper",
+  "productName": "Code Helper",
+  "version": "10.9.0",
+  "description": "AI coding helper using free APIs",
+  "author": "Sourabh Naskar",
+  "main": "boot.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

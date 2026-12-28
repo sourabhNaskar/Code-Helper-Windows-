@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Code Helper</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;font:14px Segoe UI,sans-serif;background:#101218;color:#e8e9ee}
+aside{width:210px;background:#0b0d12;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+aside button{text-align:left;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.me{margin-left:15%;background:#26304d}
+#shots{display:flex;gap:6px;padding:0 10px}#shots img{height:48px;border-radius:6px;cursor:pointer}
+header,footer{display:flex;gap:8px;padding:10px;border-bottom:1px solid #2c3040;align-items:center;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:inherit;background:#1a1d26;border:1px solid #2c3040;border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button.go{background:#7c9cff;color:#08102a}button:disabled{opacity:.5}
+#path{margin-right:auto;color:#9aa0b0}
+#log{flex:1;overflow:auto;padding:10px}
+.m{background:#1a1d26;border-radius:10px;padding:10px;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.s{background:none;color:#9aa0b0;padding:2px 10px}
+details pre{max-height:260px;overflow:auto;background:#0b0d12;padding:8px;border-radius:8px}
+textarea{flex:1;height:70px;resize:none}
+dialog{max-height:90vh;background:#101218;color:inherit;border:1px solid #2c3040;border-radius:12px;width:520px}
+.k{display:flex;gap:6px;margin:4px 0 12px}.k input:first-child{flex:1}.k input[type=number]{width:90px}.res{margin:-8px 0 12px;overflow-wrap:anywhere}
+a{color:#7c9cff}
+
+.row{display:flex;gap:4px}.row button:first-child{flex:1;min-width:0}
+/* clean light theme, like the engine screen */
+body{background:#fafafa;color:#18181b;font-family:'Segoe UI',system-ui,sans-serif}
+#rain{display:none}
+aside{background:#fff;border-right:1px solid #e4e4e7;padding:14px}
+aside button{border-color:transparent;background:none}
+header{background:#fff;padding:12px 16px}
+header,footer{border-color:#e4e4e7}
+button,select,input,textarea,dialog{background:#fff;color:#18181b;border:1px solid #e4e4e7;border-radius:10px}
+button:hover{background:#f4f4f5}
+button.go,aside button.go{background:#18181b;border-color:#18181b;color:#fff;font-weight:600;text-align:center}
+button.go:hover{background:#3f3f46}
+input[type=checkbox]{accent-color:#18181b}
+::placeholder{color:#a1a1aa}
+#path,.s{color:#71717a}
+#log{padding:20px max(16px,calc((100% - 820px)/2))}
+.m{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:14px 16px}
+.m.s{background:none;border:0;padding:2px 10px}
+.me{background:#f4f4f5}
+footer{border:0;padding:12px max(16px,calc((100% - 820px)/2)) 18px;background:#fafafa}
+textarea{border-radius:14px;padding:12px 14px}
+textarea:focus{outline:2px solid #18181b33}
+details pre{background:#f4f4f5}
+#more{position:relative}
+#more summary{list-style:none;cursor:pointer;border:1px solid #e4e4e7;border-radius:10px;padding:8px 12px;background:#fff}
+#more summary::-webkit-details-marker{display:none}
+#menu{position:absolute;right:0;top:calc(100% + 6px);z-index:10;width:230px;max-height:65vh;overflow:auto;background:#fff;border:1px solid #e4e4e7;border-radius:14px;box-shadow:0 12px 32px #0002;padding:8px;display:flex;flex-direction:column;gap:2px}
+#menu button{text-align:left;border:0;flex:none}
+#menu label{display:flex;gap:8px;padding:6px 12px}
+#menu hr{width:100%;border:0;border-top:1px solid #e4e4e7}
+a{color:#2563eb}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#d4d4d8;border-radius:6px}
+/* narrow pane (side by side): more room for the chat */
+@media (max-width:760px){
+body{font-size:13px}
+aside{display:none}
+header,footer{gap:4px;padding:6px}
+header button,header select{padding:3px 8px}
+#path{flex:1 1 60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+}
+.n{display:flex;gap:6px}.n input{flex:1}
+</style></head>
+<body>
+<aside><button id="newC" class="go">+ New chat</button><div id="list" style="display:contents"></div></aside>
+<main>
+<header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span>
+<select id="ai"><option value="auto">Auto choose AI</option></select><button id="engine">Free AI engine</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="solarBtn">☀️ AI map</button><button id="keys">Keys</button>
+<details id="more"><summary>More ▾</summary><div id="menu"><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto"> Auto fix</label><hr><button id="today">Today</button><button id="mem">Memory</button><button id="sys">System</button><button id="undo">Undo</button><button id="open">Open folder</button><button id="check">Self check</button><button id="ideas">New features</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
+<div id="log"><div class="m s">1. Click Keys and add a free API key.
+2. Choose an empty folder for a new app, or your project folder.
+3. Type what you want. You approve every file change and command.
+Project files are sent to the AI, so never choose a folder with office or personal data.</div></div>
+<div id="shots"></div>
+<footer><button id="attach" title="Attach screenshot (or paste)">📎</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
+</main>
+<dialog id="memDlg"><h3>Memory notes</h3><p>One fact per line. These are sent to the AI with every message, so never write passwords or personal ID numbers.</p><textarea id="memText" style="width:100%;height:220px" maxlength="4000"></textarea><p><button id="memSave" class="go">Save</button> <button id="memClose">Close</button></p></dialog>
+<dialog id="dlg"><h3>API keys</h3><p><button id="freeBtn" class="go">Check free AI</button> <button id="newBtn">Find new free AI</button></p><div id="freeOut"></div><div id="rows"></div><p>Leave a box empty to keep the saved key. Type - to remove it. The number is your estimate of daily requests.</p><button id="saveK" class="go">Save</button> <button id="closeK">Close</button></dialog>
+<script>
+const $ = id => document.getElementById(id);
+// the More menu closes after a button, a click outside it, or Esc
+addEventListener('click', e => { if (!e.target.closest('#more') || e.target.closest('#menu button')) $('more').open = false; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('more').open = false; });
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function add(node) { $('log').append(node); $('log').scrollTop = 1e9; return node; }
+const say = (t, c = '') => add(el('div', t, 'm ' + c));
+function button(text, fn) { const b = el('button', text, 'go'); b.onclick = () => fn(b); return b; }
+api.onLog(t => say(t, 's'));
+let live = null, shots = [], fixes = 0;
+api.onDelta(t => {
+  if (t === null) { live?.remove(); live = null; return; }
+  if (!live) live = say('');
+  live.textContent += t; $('log').scrollTop = 1e9;
+});
+async function refresh() {
+  $('list').textContent = '';
+  for (const c of await api.chats()) { const b = el('button', c.title); b.onclick = () => openChat(c.id);
+    const x = el('button', '✕'); x.title = 'Delete chat';
+    x.onclick = async () => { const r = await api.deleteChat(c.id); if (!r) return; if (r === 'current') await openChat(null); refresh(); };
+    const row = el('div', '', 'row'); row.append(b, x); $('list').append(row); }
+}
+async function openChat(id) {
+  const c = await api.openChat(id);
+  if (!c) return say('Please wait for the reply.', 's');
+  $('log').textContent = ''; shots = []; drawShots(); fixes = 0;
+  $('path').textContent = c.folder || 'No folder chosen';
+  for (const m of c.msgs) say(m.content, m.role === 'user' ? 'me' : '');
+}
+async function selfUpdate(goal) {
+  say(goal ? 'Writing the new feature...' : 'Checking myself for errors...', 's');
+  const r = await api.selfFix(goal);
+  if (r.error) return say(r.error, 's');
+  if (r.note) say(r.note);
+  if (!r.files) return;
+  const box = el('div', '', 'm');
+  for (const f of r.files) { const d = el('details'); d.append(el('summary', f.path), el('pre', f.show || f.content)); box.append(d); }
+  box.append(button('Install update', async () => say(await api.selfApply(), 's')));
+  add(box);
+}
+$('check').onclick = () => selfUpdate();
+$('ideas').onclick = async () => {
+  say('Researching new features...', 's');
+  const r = await api.research();
+  if (r.error) return say(r.error, 's');
+  say(r.note);
+  const box = el('div', 'Type the feature you want: ', 'm'), input = el('input');
+  box.append(input, button('Build it', () => input.value.trim() && selfUpdate(input.value.trim())));
+  add(box);
+};
+let warned = false;
+api.onAppError(() => {
+  if (warned) return; warned = true;
+  const box = el('div', 'The app noticed an error in itself. ', 'm');
+  box.append(button('Prepare a fix', () => { box.remove(); warned = false; selfUpdate(); }));
+  add(box);
+});
+api.ready();
+$('mem').onclick = async () => { $('memText').value = await api.getMemory(); $('memDlg').showModal(); };
+$('memSave').onclick = async () => { say(await api.setMemory($('memText').value), 's'); $('memDlg').close(); };
+$('memClose').onclick = () => $('memDlg').close();
+$('sys').onclick = async () => {
+  const box = el('div', 'PC checks (they only read, nothing changes): ', 'm');
+  for (const c of await api.checks()) box.append(button(c.name, async () => {
+    say(c.name + '...', 's');
+    const res = await api.check(c.id); say(res.out);
+    add(button('Ask AI about this', b => { b.remove(); $('text').value = 'Explain this result simply and tell me if anything is wrong (' + c.name + '):\n' + res.out.slice(-3000); send(); }));
+  }));
+  add(box);
+};
+async function remind() {
+  const p = await api.projects();
+  if (!p.running.length && !p.left.length) return;
+  const box = el('div', '', 'm');
+  for (const [label, list] of [['Running work', p.running], ['Left work, want to finish it?', p.left]]) {
+    if (!list.length) continue;
+    box.append(el('b', label));
+    for (const c of list) {
+      const line = el('div', c.title + (c.days >= 2 ? ` (${c.days} days ago) ` : ' '));
+      line.append(button('Continue', () => openChat(c.id)), button('New ideas', async () => {
+        if ($('send').disabled) return;
+        await openChat(c.id); $('plan').checked = true;
+        $('text').value = 'Look at this project and our old chat. Tell me what is still unfinished and give 3 new ideas to improve it.';
+        send();
+      }));
+      box.append(line);
+    }
+  }
+  add(box);
+}
+async function today() {
+  say(await api.greet() + ' What shall we work on?');
+  await remind();
+  if (!$('newsOn').checked) return;
+  const topics = await api.news();
+  if (!topics.length) return say('Could not load news. Check your internet.', 's');
+  const box = el('div', '', 'm');
+  for (const t of topics) {
+    box.append(el('b', t.name));
+    for (const n of t.items) { const a = el('a', '• ' + n.title); a.href = n.link; a.target = '_blank'; const line = el('div'); line.append(a); box.append(line); }
+  }
+  add(box);
+}
+try { $('newsOn').checked = localStorage.getItem('news') !== 'off'; } catch {}
+$('newsOn').onchange = () => { try { localStorage.setItem('news', $('newsOn').checked ? 'on' : 'off'); } catch {} };
+$('today').onclick = today;
+if (!location.search) today(); else say('New chat tab. Choose a folder if this job needs files.', 's');
+$('newC').onclick = () => openChat(null);
+function drawShots() {
+  $('shots').textContent = '';
+  shots.forEach((u, i) => { const im = el('img'); im.src = u; im.title = 'Click to remove'; im.onclick = () => { shots.splice(i, 1); drawShots(); }; $('shots').append(im); });
+}
+function addImage(file) {
+  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || shots.length >= 3) return;
+  if (file.size > 4e6) return say('Image is too large (over 4 MB).', 's');
+  const r = new FileReader(); r.onload = () => { shots.push(r.result); drawShots(); }; r.readAsDataURL(file);
+}
+$('attach').onclick = () => $('img').click();
+$('img').onchange = () => { addImage($('img').files[0]); $('img').value = ''; };
+document.onpaste = e => [...e.clipboardData.files].forEach(addImage);
+refresh();
+$('pickF').onclick = async () => { const f = await api.folder(); if (f) $('path').textContent = f; };
+$('open').onclick = () => api.open();
+$('undo').onclick = async () => say(await api.undo(), 's');
+let steps = 0, lastAsk = '';
+async function makeBuild(kind) {
+  say('Building ' + kind.toUpperCase() + '. Please wait, the first time takes long...', 's');
+  say(await api.build(kind));
+}
+$('exe').onclick = () => makeBuild('exe');
+$('phone').onclick = async () => say(await api.exportKeys(), 's');
+$('link').onclick = async () => say(await api.link(), 's');
+$('engine').onclick = async () => { say('Starting the free AI engine...', 's'); say(await api.engine(), 's'); };
+$('apk').onclick = () => makeBuild('apk');
+// run one command (you approve it), then give the result back to the AI
+let running = false;
+async function runStep(c, folder, box, admin) {
+  if (running) return say('A command is still running. Please wait.', 's');
+  running = true;
+  const wait = say('Waiting for the command... (close any window it opens)', 's');
+  let res;
+  try { res = admin ? await api.runAdmin(c, folder) : await api.run(c, folder); }
+  finally { running = false; wait.remove(); }
+  say(res.out);
+  if (/^(Cancelled|Blocked|The folder changed)/.test(res.out) || !box.isConnected || $('send').disabled) return;
+  const agent = $('agent').checked && steps < 10;
+  const fix = res.failed && $('auto').checked && fixes < 3;
+  if (!agent && !fix) return;
+  if (agent) steps++; else fixes++;
+  say(agent ? `Agent step ${steps} of 10` : `Auto fix, try ${fixes} of 3`, 's');
+  send(true, `Task: ${lastAsk.slice(0, 1500)}\nOutput of "${c}"${res.failed ? ' (it failed)' : ''}:\n${res.out}\nContinue the task. If it is finished, say so.`);
+}
+async function send(auto, followUp) {
+  const typed = followUp === undefined, text = (typed ? $('text').value : followUp).trim();
+  if (!text || $('send').disabled) return;
+  if (auto !== true) { fixes = 0; steps = 0; }
+  // the box empties as soon as you send
+  if (typed) $('text').value = '';
+  if (typed) {
+    const own = text.match(/^(?:app\s*:|change (?:the |this )?app\b[:,]?)\s*([\s\S]+)/i);
+    const self = /\b(your ?self|(in|to) (your app|code helper))\b/i.test(text) && /\b(make|add|create|change|fix|give|put)\b/i.test(text);
+    if (own || self) { say(text, 'me'); return selfUpdate(own ? own[1] : text + (lastAsk ? '\nEarlier request: ' + lastAsk : '')); }
+    const build = text.match(/^(?:make|create|build)\s+(?:an?\s+|the\s+)?(exe|apk)(?:\s+file)?[.!]?$/i);
+    if (build) { say(text, 'me'); return makeBuild(build[1].toLowerCase()); }
+    lastAsk = text;
+  }
+  const plan = $('plan').checked, images = shots;
+  shots = []; drawShots();
+  $('send').disabled = true; say(typed ? text : 'Sending the result to the AI...', typed ? 'me' : 's');
+  let r;
+  try { r = await api.ask(text, $('ai').value, plan, images, $('deep').checked, $('team').checked); }
+  catch (e) { r = { error: e.message }; }
+  $('send').disabled = false;
+  if (r.error) {
+    // give your words back so you can retry
+    if (typed && !$('text').value) $('text').value = text;
+    shots = images; drawShots();
+    say(r.error, 's'); return;
+  }
+  refresh();
+  if (r.note) say(r.note);
+  if (plan) add(button('Build this plan', b => { b.remove(); $('plan').checked = false; $('text').value = 'Build the plan above.'; send(); }));
+  const commands = () => r.cmds.map((c, i) => {
+    const box = el('div', c + '\n', 'm');
+    box.append(button('Run command', () => runStep(c, r.folder, box)));
+    box.append(button('Run as admin', () => runStep(c, r.folder, box, true)));
+    add(box);
+    return box;
+  });
+  if (r.files.length) {
+    const box = el('div', '', 'm');
+    for (const f of r.files) { const d = el('details'); d.append(el('summary', f.path), el('pre', f.content)); box.append(d); }
+    box.append(button('Save these files', async b => {
+      b.disabled = true;
+      const msg = await api.apply(r.files, r.folder); say(msg, 's');
+      if (!msg.startsWith('Saved')) return;
+      const boxes = commands();
+      if (boxes.length && $('agent').checked) runStep(r.cmds[0], r.folder, boxes[0]);
+    }));
+    add(box);
+  } else {
+    const boxes = commands();
+    // Agent mode opens the approval window for you
+    if (boxes.length && $('agent').checked && steps < 10) await runStep(r.cmds[0], r.folder, boxes[0]);
+  }
+}
+$('send').onclick = () => send();
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+$('keys').onclick = async () => {
+  $('rows').textContent = '';
+  for (const k of await api.getKeys()) {
+    const a = el('a', 'get key'); a.href = k.url; a.target = '_blank';
+    const label = el('div', k.name + (k.saved ? ' (saved) ' : ' ')); label.append(a);
+    const row = el('div', '', 'k'), key = el('input'), lim = el('input');
+    key.type = 'password'; if (k.id === 'cloudflare') key.placeholder = 'AccountID:APIToken';
+    if (k.open) key.placeholder = 'No key needed. Press Check free AI. Type - to remove.';
+    if (k.id === 'freellm') key.placeholder = 'Filled by the app itself. Leave empty.';
+    lim.type = 'number'; lim.value = k.limit; row.dataset.id = k.id;
+    const res = el('div', '', 'res');
+    const test = button('Test', async b => { b.disabled = true; res.textContent = 'Testing...'; try { res.textContent = await api.testKey(k.id, key.value.trim()); } catch (e) { res.textContent = e.message; } b.disabled = false; });
+    row.append(key, lim, test);
+    $('rows').append(label, row, res);
+  }
+  $('freeOut').textContent = '';
+  $('dlg').showModal();
+};
+$('saveK').onclick = async () => {
+  const list = [...document.querySelectorAll('.k')].map(r => ({ id: r.dataset.id, key: r.children[0].value.trim(), limit: r.children[1].value }));
+  say(await api.saveKeys(list), 's'); $('dlg').close();
+};
+$('freeBtn').onclick = async () => {
+  const b = $('freeBtn'), box = $('freeOut');
+  b.disabled = true; box.textContent = 'Checking. This can take a minute...';
+  try {
+    const list = await api.checkFree();
+    box.textContent = '';
+    for (const r of list) {
+      const line = el('div', r.name + ': ' + r.status + ' ');
+      if (r.url) { const a = el('a', 'open website'); a.href = r.url; a.target = '_blank'; line.append(a); }
+      box.append(line);
+      if (r.steps) { const ol = el('ol'); for (const s of r.steps) ol.append(el('li', s)); box.append(ol); }
+    }
+    box.append(el('p', 'No-key AIs are run by other companies. Never send them office or personal data.'));
+  } catch (e) { box.textContent = e.message; }
+  b.disabled = false;
+};
+$('newBtn').onclick = async () => {
+  const b = $('newBtn'), box = $('freeOut');
+  b.disabled = true; box.textContent = 'Reading the public list...';
+  const r = await api.findNew();
+  b.disabled = false; box.textContent = '';
+  if (r.error) { box.textContent = r.error; return; }
+  box.append(el('p', r.list.length ? 'New free AIs in the list (dated ' + r.date + '). Add only ones you trust.' : 'No new free AI in the list today.'));
+  for (const a of r.list) {
+    const line = el('div', a.name + ' (' + a.host + ') ');
+    if (a.url) { const link = el('a', 'get key'); link.href = a.url; link.target = '_blank'; line.append(link); }
+    const row = el('div', '', 'n'), key = el('input'), state = el('div', '', 'res');
+    key.type = 'password'; key.placeholder = 'Paste key (leave empty to try without)';
+    row.append(key, button('Add', async btn => { btn.disabled = true; state.textContent = 'Checking...'; state.textContent = await api.addNew(a.id, key.value); key.value = ''; btn.disabled = false; }));
+    box.append(line, row, state);
+  }
+};
+$('closeK').onclick = () => $('dlg').close();
+(async () => { for (const k of await api.getKeys()) $('ai').add(new Option(k.name + ' only', k.id)); })();
+</script>
+
+<canvas id="rain"></canvas>
+<script>
+(() => {
+  const c = document.getElementById('rain'), x = c.getContext('2d'); let drops = [];
+  const size = () => { c.width = innerWidth; c.height = innerHeight; drops = Array.from({ length: Math.ceil(c.width / 16) }, () => Math.random() * c.height / 16); };
+  onresize = size; size();
+  const draw = () => {
+    x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#39ff6a'; x.font = '15px monospace';
+    drops.forEach((y, i) => {
+      x.fillText(String.fromCharCode(0x30a0 + Math.random() * 96), i * 16, y * 16);
+      drops[i] = y * 16 > c.height && Math.random() > .975 ? 0 : y + 1;
+    });
+  };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => document.hidden || draw(), 70);
+})();
+</script>
+<style>
+#solar{width:min(1100px,96vw);height:min(720px,94vh);padding:0;border:0;border-radius:16px;background:radial-gradient(circle at 50% 46%,#1b2147,#05060f 70%);color:#e8ecff;overflow:hidden}
+#solar[open]{display:flex;flex-direction:column}
+#solar header{display:flex;gap:8px;align-items:center;padding:10px 14px;background:none;border:0}
+#solar header b{flex:1}
+#solarMap{flex:1;min-height:0;width:100%;cursor:grab;touch-action:none;user-select:none}
+#solarMap.drag{cursor:grabbing}
+#solarMap g.p{cursor:pointer}
+#solarMap text{fill:#e8ecff;font:14px system-ui,sans-serif;text-anchor:middle;pointer-events:none}
+#solarCard{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:rgba(255,255,255,.07);min-height:58px}
+#solarCard input{flex:1;min-width:180px}
+#solarCard a{color:#8fc2ff}
+/* planet bots: awake and moving when connected, asleep when not */
+.bot{animation:bob 2.6s ease-in-out infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.tip{animation:glow 1.2s ease-in-out infinite alternate}
+.wave{transform-box:fill-box;transform-origin:left center;animation:wave 1.8s ease-in-out infinite}
+.zz{animation:snore 2.4s ease-in-out infinite}
+g.p.off .bot{animation-duration:5s}
+g.p.busy .bot{animation:bob .45s ease-in-out infinite}
+g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes glow{from{opacity:.25}to{opacity:1}}
+@keyframes wave{50%{transform:rotate(-28deg)}}
+@keyframes snore{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+@keyframes spinny{50%{transform:rotate(14deg) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.bot,.eye,.tip,.wave,.zz{animation:none!important}}
+</style>
+<dialog id="solar">
+<header><b>☀️ Your AI solar system</b><span style="font-size:12px;opacity:.7">Drag to turn · wheel to zoom</span><button id="solarSpin">⏸ Stop</button><button id="solarReset">Reset view</button><button id="solarNew">Find new free AI</button><button id="solarClose">Close</button></header>
+<svg id="solarMap" viewBox="-500 -300 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
+<div id="solarCard">Click a planet to add or test that AI. Bright line = connected.</div>
+</dialog>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg', map = $('solarMap'), card = $('solarCard');
+  const make = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.append(n); return n; };
+  const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const results = {}; let planets = [], timer = 0, turn = 0, busy = '';
+  // a small 3D camera: yaw turns the system, pitch tips it, zoom moves closer
+  let fit = 1; const HOME = { yaw: 0, pitch: .5, zoom: 1 }; let cam = { ...HOME }, spin = true, over = false, drag = null, world = null, sun = null, rings = [], order = '';
+  function project(x, y, z) {
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y2 = y * cp + z1 * sp, depth = z1 * cp - y * sp;
+    const scale = 900 / (900 - depth) * cam.zoom * fit;
+    return { x: x1 * scale, y: y2 * scale, depth, scale };
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function place() {
+    // shrink the whole system when it is tipped, so no planet leaves the screen
+    fit = 1; let wide = 1, tall = 1;
+    for (let i = 0; i < 24; i++) { const q = project(Math.cos(i / 12 * Math.PI) * 420, 0, Math.sin(i / 12 * Math.PI) * 420); wide = Math.max(wide, Math.abs(q.x) / cam.zoom); tall = Math.max(tall, Math.abs(q.y) / cam.zoom); }
+    fit = Math.min(1, 455 / wide, 240 / tall);
+    for (const [ring, r] of rings) ring.setAttribute('d', 'M' + Array.from({ length: 73 }, (_, i) => { const a = i / 36 * Math.PI, q = project(Math.cos(a) * r, 0, Math.sin(a) * r); return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'));
+    const centre = project(0, 0, 0), list = [{ g: sun, depth: 0 }];
+    sun.setAttribute('transform', `translate(${centre.x},${centre.y}) scale(${centre.scale})`);
+    for (const p of planets) {
+      const a = p.angle + turn * p.speed, q = project(Math.cos(a) * p.r, p.h, Math.sin(a) * p.r);
+      p.g.setAttribute('transform', `translate(${q.x},${q.y}) scale(${q.scale / fit * Math.max(fit, .9)})`);
+      p.g.style.opacity = Math.min(1, .8 + q.depth / 900);
+      p.line.setAttribute('x2', q.x); p.line.setAttribute('y2', q.y);
+      list.push({ g: p.g, depth: q.depth });
+    }
+    // nearer things are drawn last, so they pass in front of the sun
+    list.sort((a, b) => a.depth - b.depth);
+    const now = list.map(o => o.g.dataset.id).join();
+    if (now !== order && !drag && !over) { order = now; for (const o of list) world.append(o.g); }
+  }
+  function paint(p) {
+    const on = p.k.saved, r = results[p.k.id];
+    p.line.setAttribute('stroke', on ? (r === false ? '#ff6b6b' : '#7df9ff') : '#56608f');
+    p.line.setAttribute('stroke-width', on ? (busy === p.k.name ? 7 : 3) : 1);
+    p.line.setAttribute('stroke-dasharray', on ? '' : '4 8');
+    p.line.style.filter = on ? 'drop-shadow(0 0 6px #7df9ff)' : '';
+    p.ring.setAttribute('stroke', r === true ? '#4ade80' : r === false ? '#ff6b6b' : on ? '#7df9ff' : '#56608f');
+    p.g.classList.toggle('off', !on); p.g.classList.toggle('busy', busy === p.k.name);
+    if (p.face && p.awake !== !!on) { p.awake = !!on; robot(p); }
+  }
+  // a small robot drawn for this app; each planet gets its own head shape and antenna
+  function robot(p) {
+    p.face.textContent = '';
+    const bot = make('g', { class: 'bot', style: `animation-delay:-${p.n * .37}s` }, p.face), light = `hsl(${hue(p.k.id)},90%,82%)`, on = p.awake, kind = p.n % 3;
+    make('line', { x1: 0, y1: -14, x2: 0, y2: -23, stroke: light, 'stroke-width': 2.5 }, bot);
+    make('circle', { cx: 0, cy: -24, r: 3.5, fill: on ? '#ffe36e' : '#8b93b8', class: on ? 'tip' : '' }, bot);
+    for (const x of [-20, 15]) make('rect', { x, y: -4, width: 5, height: 10, rx: 2, fill: light }, bot);
+    make('rect', { x: -16, y: -14, width: 32, height: 29, rx: [8, 14, 4][kind], fill: light }, bot);
+    make('rect', { x: -12, y: -9, width: 24, height: 17, rx: [5, 8, 3][kind], fill: '#0b1026' }, bot);
+    for (const x of [-5.5, 5.5]) {
+      if (on) make('circle', { cx: x, cy: -2, r: 3.2, fill: '#7df9ff', class: 'eye', style: `animation-delay:-${p.n * .53}s` }, bot);
+      else make('line', { x1: x - 3, y1: -2, x2: x + 3, y2: -2, stroke: '#8b93b8', 'stroke-width': 2 }, bot);
+    }
+    make('path', { d: on ? 'M-5 3 Q0 7 5 3' : 'M-3 4 H3', fill: 'none', stroke: on ? '#7df9ff' : '#8b93b8', 'stroke-width': 1.8 }, bot);
+    if (on) make('rect', { x: 19, y: 4, width: 11, height: 4, rx: 2, fill: light, class: 'wave' }, bot);
+    else make('text', { x: 24, y: -18, class: 'zz', style: 'font-size:13px' }, bot).textContent = 'z';
+  }
+  async function draw() {
+    const keys = await api.getKeys();
+    map.textContent = ''; planets = []; rings = []; order = '';
+    const inner = Math.min(6, keys.length), defs = make('defs', {}, map);
+    const ball = (id, light, mid, dark) => { const g = make('radialGradient', { id, cx: '35%', cy: '30%', r: '75%' }, defs); for (const [o, c] of [[0, light], [.55, mid], [1, dark]]) make('stop', { offset: o, 'stop-color': c }, g); };
+    for (let i = 0; i < 90; i++) make('circle', { cx: (i * 397) % 1000 - 500, cy: (i * 211) % 600 - 300, r: i % 7 ? .8 : 1.6, fill: '#ffffff', opacity: .25 + (i % 5) * .12 }, map);
+    for (const r of [250, 420]) rings.push([make('path', { fill: 'none', stroke: '#ffffff2b' }, map), r]);
+    const lines = make('g', {}, map); world = make('g', {}, map);
+    keys.forEach((k, i) => {
+      const first = i < inner, n = first ? inner : keys.length - inner, j = first ? i : i - inner;
+      const line = make('line', { x1: 0, y1: 0 }, lines), g = make('g', { class: 'p', 'data-id': k.id, tabindex: 0, role: 'button', 'aria-label': k.name }, world);
+      const h = hue(k.id), shade = 'ball' + i;
+      ball(shade, `hsl(${h},85%,${k.saved ? 78 : 52}%)`, `hsl(${h},68%,${k.saved ? 46 : 28}%)`, `hsl(${h},70%,${k.saved ? 14 : 9}%)`);
+      make('circle', { r: 30, fill: `url(#${shade})` }, g);
+      const ring = make('circle', { r: 35, fill: 'none', 'stroke-width': 3 }, g);
+      const face = make('g', {}, g);
+      make('text', { y: 54 }, g).textContent = k.name.replace(' (no key)', '').slice(0, 18);
+      const p = { k, g, line, ring, r: first ? 250 : 420, h: (i % 3 - 1) * 26, angle: j / n * 2 * Math.PI + (first ? 0 : .35), speed: first ? 1 : .6 };
+      p.face = face; p.n = i; paint(p);
+      g.onclick = () => { if (!moved) choose(p); }; g.onpointerenter = () => over = true; g.onpointerleave = () => over = false; g.onkeydown = e => { if (e.key === 'Enter') choose(p); };
+      planets.push(p); paint(p);
+    });
+    // the sun is this app
+    sun = make('g', { 'data-id': 'sun' }, world);
+    ball('sunball', '#fff6c8', '#ffb020', '#c45a00');
+    make('circle', { r: 66, fill: 'url(#sunball)', style: 'filter:drop-shadow(0 0 34px #ff9d00)' }, sun);
+    for (const [word, y] of [['Code', -2], ['Helper', 20]]) make('text', { y, style: 'fill:#3a1d00;font-weight:700;font-size:17px' }, sun).textContent = word;
+    place();
+  }
+  function choose(p) {
+    const k = p.k, key = el('input'), state = el('span', k.saved ? 'Connected' : 'Not connected'), name = el('b', k.name);
+    key.type = 'password'; key.placeholder = k.id === 'cloudflare' ? 'AccountID:APIToken' : k.saved ? 'Saved. Paste only to change it.' : 'Paste your free key';
+    // two separate buttons: Add keeps the key, Test only checks it
+    const add = button('Add', async b => {
+      const typed = key.value.trim();
+      if (!k.open && !typed) return void (state.textContent = 'Paste a key first.');
+      b.disabled = true;
+      try {
+        await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]);
+        k.saved = true; delete results[k.id]; key.value = ''; state.textContent = 'Added. Press Test to check it.';
+      } catch (e) { state.textContent = e.message; }
+      b.disabled = false; paint(p);
+    });
+    const test = button('Test', async b => {
+      const typed = key.value.trim();
+      if (!k.saved && !k.open && !typed) return void (state.textContent = 'Paste a key first.');
+      b.disabled = true; state.textContent = 'Testing...';
+      try {
+        const answer = await api.testKey(k.id, typed);
+        results[k.id] = answer.startsWith('✅'); state.textContent = answer + (k.saved && !typed ? '' : ' (not added yet)');
+      } catch (e) { state.textContent = e.message; }
+      b.disabled = false; paint(p);
+    });
+    card.textContent = ''; card.append(name);
+    if (!k.open) { const a = el('a', 'get free key'); a.href = k.url; a.target = '_blank'; card.append(a, key); }
+    card.append(add, test, state);
+  }
+  const open = async () => {
+    over = false; drag = null; await draw(); $('solar').showModal(); clearInterval(timer);
+    // planets stop while the mouse is on one, so it is easy to click
+    timer = setInterval(() => { if (spin && !over && !drag && !still) { turn += .0025; place(); } }, 40);
+  };
+  let moved = false;
+  map.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; moved = false; };
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true; map.classList.add('drag');
+    cam.yaw = drag.yaw + dx * .006; cam.pitch = Math.max(.05, Math.min(1.05, drag.pitch + dy * .006)); place();
+  });
+  addEventListener('pointerup', () => { if (!drag) return; drag = null; map.classList.remove('drag'); place(); });
+  map.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(.6, Math.min(1.8, cam.zoom * (e.deltaY < 0 ? 1.1 : .9))); place(); }, { passive: false });
+  $('solarReset').onclick = () => { cam = { ...HOME }; over = false; order = ''; place(); };
+  $('solarSpin').onclick = () => { spin = !spin; $('solarSpin').textContent = spin ? '⏸ Stop' : '▶ Move'; };
+  $('solarBtn').onclick = open;
+  $('solarClose').onclick = () => $('solar').close();
+  $('solar').onclose = () => clearInterval(timer);
+  $('solarNew').onclick = async () => { $('solar').close(); await $('keys').onclick(); $('newBtn').click(); };
+  // the planet in use shines brighter
+  api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; planets.forEach(paint); });
+})();
+</script>
+</body></html>

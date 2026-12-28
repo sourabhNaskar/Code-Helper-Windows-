@@ -1,1 +1,23 @@
-# Code-Helper-Windows-
+# Code Helper for Windows
+
+A coding helper app that uses free AI services. It writes and changes files in a folder you choose, and runs commands only after you approve them.
+
+## Install
+1. Open [Releases](../../releases) and download `Code_Helper_Windows.zip`.
+2. Extract it to a folder.
+3. Double-click `START.bat`. The first run installs what it needs (internet required).
+4. Press **AI map** or **Keys** and add at least one AI.
+
+## What it does
+- Several free AIs, switching when one reaches its limit
+- Agent team: planner, coder, reviewer, tester and more
+- 3D "solar system" screen to add and test AIs
+- Makes EXE and APK files (APK needs a one-time setup)
+- Built-in FreeLLMAPI engine
+
+## Please note
+- Free AI services can read what you send. Do not send office or personal data.
+- Free AIs make mistakes. Read every command before you approve it.
+
+## Credits
+The built-in engine is [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) by Tashfeen Ahmed, MIT licence (see `engine/LICENSE_FreeLLMAPI.txt`).

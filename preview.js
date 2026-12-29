@@ -10,7 +10,7 @@ function open(dir, parent) {
   folder = dir;
   if (!win || win.isDestroyed()) {
     const ses = session.fromPartition('preview');
-    lock(ses, () => root, [], []);
+    lock(ses, () => root, [], [], true);
     const area = parent ? screen.getDisplayMatching(parent.getBounds()).workArea : screen.getPrimaryDisplay().workArea;
     const w = Math.round(area.width * .4);
     if (parent) { parent.unmaximize(); parent.setBounds({ x: area.x, y: area.y, width: area.width - w, height: area.height }); }

@@ -40,6 +40,6 @@ function files(folder) {
   if (read('SKILL.md')?.startsWith('# Anime story rules')) return { ready: true };
   const taken = ['index.html', 'story.js', 'SKILL.md'].filter(f => read(f) !== null);
   if (taken.length) return { message: 'This folder already has ' + taken.join(', ') + '. Choose an empty folder for the anime.' };
-  return { files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'story.js', content: STORY }, { path: 'SKILL.md', content: RULES }] };
+  return { files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'story.js', content: STORY }, { path: 'voices.js', content: 'addVoices({"who":{},"clips":{}});\n' }, { path: 'SKILL.md', content: RULES }] };
 }
 module.exports = { files, RULES, STORY };

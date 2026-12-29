@@ -9,6 +9,7 @@ const Preview = require('./preview');
 const update = require('./update');
 const Anime = require('./anime');
 const Director = require('./director');
+const Voicebox = require('./voicebox');
 const T = require('./tabs');
 // folder, chat, undo and busy belong to the tab that asked: T.cur()
 let win, cool = {}, models = {};
@@ -464,6 +465,19 @@ ipcMain.handle('direct', async (_, want) => {
     Preview.open(folder, win);
     return `${made.message} ${made.note}Press Play.`;
   } catch (e) { return 'Anime was not made: ' + e.message; } finally { tab.busy = false; tab.send('delta', null); }
+});
+ipcMain.handle('voiceList', async () => { try { return await Voicebox.list(T.cur().folder); } catch (e) { return { error: e.message }; } });
+ipcMain.handle('voiceMake', async (_, choice) => {
+  const tab = T.cur(), folder = tab.folder;
+  if (tab.busy) return 'Still working. Wait for it to finish.';
+  tab.busy = true;
+  try {
+    const made = await Voicebox.make(folder, choice, log);
+    if (tab.folder !== folder) return 'The folder changed. Nothing was saved.';
+    tab.undo.push(C.writeFiles(folder, made.files));
+    Preview.open(folder, win);
+    return made.message;
+  } catch (e) { return e.message; } finally { tab.busy = false; }
 });
 ipcMain.handle('anime', () => {
   const tab = T.cur();

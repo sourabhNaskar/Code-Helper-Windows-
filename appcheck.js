@@ -11,7 +11,7 @@ function pick(folder, saved) {
 }
 
 // only files inside the project folder may load; nothing from the internet
-function lock(ses, folder, errors, offline) {
+function lock(ses, folder, errors, offline, video) {
   ses.webRequest.onBeforeRequest((d, done) => {
     let ok = /^(data|blob):/.test(d.url);
     if (d.url.startsWith('file:')) {
@@ -24,7 +24,8 @@ function lock(ses, folder, errors, offline) {
     done({ cancel: !ok });
   });
   ses.setPermissionRequestHandler((_, __, done) => done(false));
-  if (!ses.listenerCount('will-download')) ses.on('will-download', e => e.preventDefault());
+  // the preview may save the recorded anime (Windows asks where); nothing else is downloaded
+  if (!ses.listenerCount('will-download')) ses.on('will-download', (e, item) => { if (!(video && item.getURL().startsWith('blob:') && item.getFilename() === 'anime.webm')) e.preventDefault(); });
 }
 function safeWindow(ses, options, web = {}) {
   const win = new BrowserWindow({ ...options, webPreferences: { ...web, session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });

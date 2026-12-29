@@ -91,6 +91,7 @@ async function make({ folder, idea, style, lang, next, ask, painter, log }) {
     }
   }
   const files = [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }];
+  if (!fs.existsSync(path.join(folder, 'voices.js'))) files.push({ path: 'voices.js', content: 'addVoices({"who":{},"clips":{}});\n' });
   if (Object.keys(art).length) files.push({ path: `art${n}.js`, content: `addArt(${JSON.stringify(art)});\n` });
   const arts = Object.keys(art).length ? [`art${n}.js`] : [];
   if (old) {

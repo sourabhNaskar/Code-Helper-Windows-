@@ -9,11 +9,14 @@
 <script>
 // extra parts add more scenes; art files hold the painted pictures
 window.ART = {};
+window.VOICES = {};
+window.addVoices = v => Object.assign(VOICES, v.clips);
 window.addScenes = list => STORY.scenes.push(...list);
 window.addPart = p => { Object.assign(STORY.cast, p.cast); STORY.scenes.push(...p.scenes); };
 window.addArt = a => Object.assign(ART, a);
 for (const p of [...(window.STORY?.parts || []), ...(window.STORY?.art || [])]) if (/^(part|art)\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
 </script>
+<script src="voices.js"></script>
 <script>
 const $ = id => document.getElementById(id), c = $('c'), g = c.getContext('2d');
 const S = window.STORY || { title: 'story.js has a mistake', cast: {}, scenes: [] };
@@ -26,6 +29,9 @@ function speak(l, done) {
   const mine = ++turn, next = () => { if (mine === turn) { talking = false; clearTimeout(timer); timer = setTimeout(done, 500); } };
   const wait = Math.max(1800, String(l.say).length * 75);
   talking = true;
+  hush();
+  const clip = voiceOn && VOICES[(S.cast[l.by] ? l.by : '') + '|' + l.say];
+  if (clip) return void playClip(clip, mine, next, wait);
   if (!voiceOn || !window.speechSynthesis) return void (timer = setTimeout(next, wait));
   speechSynthesis.cancel();
   const who = S.cast[l.by] || {}, u = new SpeechSynthesisUtterance(String(l.say)), lang = S.lang || 'en';
@@ -40,10 +46,22 @@ function speak(l, done) {
   speechSynthesis.speak(u);
   timer = setTimeout(next, wait * 2.5); // if Windows never says it finished
 }
+// ---- Voicebox voices (saved in voices.js, so they are also recorded) ----
+let source, voiceOut;
+function hush() { if (source) { source.onended = null; try { source.stop(); } catch {} source = null; } }
+async function playClip(data, mine, next, wait) {
+  try {
+    sound();
+    const buffer = await audio.decodeAudioData(Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0)).buffer);
+    if (mine !== turn) return;
+    source = audio.createBufferSource(); source.buffer = buffer; source.connect(voiceOut); source.onended = next; source.start();
+    timer = setTimeout(next, buffer.duration * 1000 + 2000);
+  } catch { if (mine === turn) timer = setTimeout(next, wait); }
+}
 // ---- soft background music ----
 function sound() {
   if (audio) return;
-  audio = new AudioContext(); out = audio.createGain(); out.gain.value = .05; out.connect(audio.destination);
+  audio = new AudioContext(); voiceOut = audio.createGain(); voiceOut.connect(audio.destination); out = audio.createGain(); out.gain.value = .05; out.connect(audio.destination);
   let n = 0; const notes = [262, 294, 330, 392, 440, 523, 440, 392];
   beat = setInterval(() => {
     if (!playing || !musicOn) return;
@@ -62,7 +80,7 @@ function go(s, l = 0) {
   else if (playing) timer = setTimeout(step, 2000);
 }
 const step = () => { if (!playing) return; line + 1 < (cur()?.lines?.length || 0) ? go(scene, line + 1) : go(scene + 1); };
-function stop() { playing = false; talking = false; turn++; clearTimeout(timer); window.speechSynthesis?.cancel(); label(); }
+function stop() { playing = false; talking = false; turn++; clearTimeout(timer); hush(); window.speechSynthesis?.cancel(); label(); }
 function label() { $('play').textContent = playing ? '⏸ Pause' : '▶ Play'; }
 function play() { sound(); audio.resume(); playing = true; if (scene < 0 || scene >= S.scenes.length) go(0); else go(scene, line); }
 $('play').onclick = () => playing ? stop() : play();
@@ -74,7 +92,7 @@ $('music').onclick = () => { musicOn = !musicOn; $('music').textContent = musicO
 $('rec').onclick = () => {
   if (rec?.state === 'recording') return void rec.stop();
   sound();
-  const video = c.captureStream(30), dest = audio.createMediaStreamDestination(); out.connect(dest); video.addTrack(dest.stream.getAudioTracks()[0]);
+  const video = c.captureStream(30), dest = audio.createMediaStreamDestination(); out.connect(dest); voiceOut.connect(dest); video.addTrack(dest.stream.getAudioTracks()[0]);
   const parts = []; rec = new MediaRecorder(video, { mimeType: 'video/webm' });
   rec.ondataavailable = e => parts.push(e.data);
   rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); a.download = 'anime.webm'; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
@@ -220,5 +238,6 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
+if (Object.keys(VOICES).length) $('info').textContent = 'Record video saves picture, music and voices.';
 frame();
 </script>

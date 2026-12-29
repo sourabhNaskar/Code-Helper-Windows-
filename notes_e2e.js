@@ -1,0 +1,18 @@
+const {_electron}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
+const page=async x=>{for(let i=0;i<100;i++){const p=x.windows().find(w=>w.url().includes('index.html')&&!w.url().includes('p-'));if(p)return p;await new Promise(r=>setTimeout(r,200));}throw new Error('no chat page')};
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'notes-'));
+const a=await _electron.launch({executablePath:require('electron'),args:['.','--no-sandbox','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'u-'))]});const w=await page(a);const errs=[];w.on('pageerror',e=>errs.push(e.message));await w.waitForTimeout(3000);
+await a.evaluate(({safeStorage,dialog,shell},dir)=>{safeStorage.isEncryptionAvailable=()=>true;safeStorage.encryptString=v=>Buffer.from(v);safeStorage.decryptString=b=>b.toString();dialog.showOpenDialog=async()=>({canceled:false,filePaths:[dir]});shell.openPath=async()=>'';global.sys=[];
+ global.fetch=async(u,o)=>{if(u.includes('/models?'))return new Response(JSON.stringify({models:[{name:'models/gemini-3.8-flash'}]}));
+  global.sys.push(o.body);const t='Done.\n=== FILE: index.html ===\n<p>hi</p>\n=== END ===';
+  return new Response('data: '+JSON.stringify({candidates:[{content:{parts:[{text:t}]},finishReason:'STOP'}]})+'\n\n');};},dir);
+await w.evaluate(()=>api.saveKeys([{id:'gemini',key:'a'}]));await w.click('#pickF');await w.waitForTimeout(300);
+console.log('notes button text:',await w.evaluate(()=>!!document.getElementById('projNotes')));
+console.log('template:',(await w.evaluate(()=>api.projectNotes())).slice(0,40));
+console.log('file made:',fs.existsSync(path.join(dir,'PROJECT_NOTES.md')));
+await w.evaluate(()=>api.apply([{path:'index.html',content:'<p>x</p>'}],document.body&&window.__f||undefined));
+const r=await w.evaluate(async d=>api.apply([{path:'index.html',content:'<p>x</p>'}],d),dir);console.log('apply:',r);
+const notes=fs.readFileSync(path.join(dir,'PROJECT_NOTES.md'),'utf8');console.log('log line:',/- \d{4}-\d{2}-\d{2}: saved index.html/.test(notes));
+await w.fill('#text','make a small page');await w.click('#send');await w.waitForTimeout(3000);
+const sent=(await a.evaluate(()=>global.sys)).join();console.log('notes sent to AI:',sent.includes('Project notes')&&sent.includes('saved index.html'));
+console.log('errors',errs);await a.close();})();

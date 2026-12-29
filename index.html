@@ -78,6 +78,11 @@ Project files are sent to the AI, so never choose a folder with office or person
 <div id="docs" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px"></div><div id="shots"></div>
 <footer><button id="attach" title="Attach screenshot (or paste)">📎</button><button id="docBtn" title="Attach PDF, Word or Excel file">📄</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
 </main>
+<dialog id="animeDlg"><h3>Make anime</h3><div style="display:grid;gap:8px;min-width:300px"><textarea id="anIdea" rows="3" placeholder="Your story idea, e.g. a clerk finds a magic file"></textarea>
+<label>Look <select id="anStyle"><option value="both">Painted and drawn</option><option value="painted">Painted</option><option value="drawn">Drawn only (no Cloudflare)</option></select></label>
+<label>Voice language <select id="anLang"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option></select></label>
+<label><input type="checkbox" id="anNext"> Add as next part of this story</label>
+<div><button id="anGo" class="go">Create</button> <button id="anSample">Show sample</button> <button id="anClose">Close</button></div></div></dialog>
 <dialog id="limits"><h3>AI limits today</h3><div id="limitRows" style="display:grid;gap:4px;min-width:280px"></div><p style="opacity:.7">Counts only requests made by this app. Limits are estimates you can change in Keys.</p><button id="limitClose">Close</button></dialog>
 <dialog id="skillDlg"><h3>My skills</h3><div id="skList"></div>
 <div style="display:grid;gap:6px;min-width:300px"><input id="skName" placeholder="Name, e.g. My salary style"><input id="skWords" placeholder="Use when message has: salary, gpf (empty = always)"><textarea id="skText" rows="4" placeholder="Rules for the AI"></textarea><div><button id="skAdd" class="go">Save skill</button> <button id="skClose">Close</button> <span id="skMsg"></span></div></div></dialog>
@@ -326,7 +331,17 @@ function drawDocs(list) {
 }
 $('docBtn').onclick = async () => { const r = await api.addDoc(); drawDocs(r.docs); if (r.error) say(r.error, 's'); };
 $('liveBtn').onclick = async () => say(await api.preview(), 's');
-$('animeBtn').onclick = async () => say(await api.anime(), 's');
+$('animeBtn').onclick = () => $('animeDlg').showModal();
+$('anClose').onclick = () => $('animeDlg').close();
+$('anSample').onclick = async () => { $('animeDlg').close(); say(await api.anime(), 's'); };
+$('anGo').onclick = async () => {
+  if ($('send').disabled) return;
+  const want = { idea: $('anIdea').value.trim(), style: $('anStyle').value, lang: $('anLang').value, next: $('anNext').checked };
+  if (!want.idea) return void ($('anIdea').placeholder = 'Please write your story idea here');
+  $('animeDlg').close(); $('send').disabled = true;
+  say('Making anime: ' + want.idea, 'me');
+  try { say(await api.direct(want), 's'); } finally { $('send').disabled = false; }
+};
 $('upd').onclick = async () => { const w = say('Checking for a new version...', 's'); const m = await api.appUpdate(); w.remove(); if (m) say(m, 's'); };
 $('find').oninput = () => refresh();
 $('testApp').onclick = async () => { const f = $('path').textContent; fixes = 0; await testApp(f, [], false); };

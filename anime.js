@@ -42,4 +42,4 @@ function files(folder) {
   if (taken.length) return { message: 'This folder already has ' + taken.join(', ') + '. Choose an empty folder for the anime.' };
   return { files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'story.js', content: STORY }, { path: 'SKILL.md', content: RULES }] };
 }
-module.exports = { files, RULES };
+module.exports = { files, RULES, STORY };

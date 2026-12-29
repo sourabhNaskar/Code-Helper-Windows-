@@ -3,18 +3,21 @@
 <title>Anime player</title>
 <style>body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;text-align:center}canvas{width:100%;max-width:960px;display:block;margin:auto}button{margin:6px 3px;padding:8px 14px;border-radius:8px;border:0;cursor:pointer}p{margin:6px;opacity:.7}</style>
 <canvas id="c" width="960" height="540"></canvas>
-<div><button id="play">▶ Play</button><button id="back">⏮</button><button id="next">⏭</button><button id="again">↺ Start</button><button id="voice">🔊 Voices on</button><button id="music">🎵 Music on</button><button id="rec">⏺ Record video</button></div>
+<div><button id="play">▶ Play</button><button id="back">⏮</button><button id="next">⏭</button><button id="again">↺ Start</button><button id="voice">🔊 Voices on</button><button id="look" hidden>🎨 Painted</button><button id="music">🎵 Music on</button><button id="rec">⏺ Record video</button></div>
 <p id="info">Record video saves picture and music. To save voices too, record the screen with Windows Snipping Tool.</p>
 <script src="story.js"></script>
 <script>
-// extra parts add more scenes: addScenes([...])
+// extra parts add more scenes; art files hold the painted pictures
+window.ART = {};
 window.addScenes = list => STORY.scenes.push(...list);
-for (const p of (window.STORY?.parts || [])) if (/^part\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
+window.addPart = p => { Object.assign(STORY.cast, p.cast); STORY.scenes.push(...p.scenes); };
+window.addArt = a => Object.assign(ART, a);
+for (const p of [...(window.STORY?.parts || []), ...(window.STORY?.art || [])]) if (/^(part|art)\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
 </script>
 <script>
 const $ = id => document.getElementById(id), c = $('c'), g = c.getContext('2d');
 const S = window.STORY || { title: 'story.js has a mistake', cast: {}, scenes: [] };
-let scene = -1, line = 0, playing = false, talking = false, t = 0, lineAt = 0, turn = 0, voiceOn = true, musicOn = true, timer, audio, out, beat, rec;
+let scene = -1, line = 0, playing = false, talking = false, t = 0, lineAt = 0, sceneAt = 0, turn = 0, voiceOn = true, musicOn = true, timer, audio, out, beat, rec;
 const cur = () => S.scenes[scene], said = () => cur()?.lines?.[line];
 
 // ---- voices (free Windows voices) ----
@@ -53,6 +56,7 @@ function sound() {
 // ---- story ----
 function go(s, l = 0) {
   if (s >= S.scenes.length) { playing = false; talking = false; scene = S.scenes.length; label(); rec?.state === 'recording' && rec.stop(); return; }
+  if (s !== scene) sceneAt = t;
   scene = Math.max(0, s); line = l; lineAt = t; label();
   if (playing && said()) speak(said(), step);
   else if (playing) timer = setTimeout(step, 2000);
@@ -76,6 +80,65 @@ $('rec').onclick = () => {
   rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); a.download = 'anime.webm'; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
   rec.start(); $('rec').textContent = '⏹ Stop recording'; stop(); scene = -1; play();
 };
+
+// ---- painted pictures ----
+const pics = {};
+let painted = Object.keys(ART).length > 0;
+$('look').hidden = !painted;
+$('look').onclick = () => { painted = !painted; $('look').textContent = painted ? '🎨 Painted' : '✏ Drawn'; };
+// cut a character out of its plain background, starting from the edges
+function cutOut(img) {
+  const w = 512, h = Math.round(512 * img.height / img.width), k = document.createElement('canvas'); k.width = w; k.height = h;
+  const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data, key = [0, 0, 0], corners = [0, w - 1, w * 4, w * 5 - 1];
+  for (const c of corners) for (let i = 0; i < 3; i++) key[i] += p[c * 4 + i] / 4;
+  const far = i => Math.hypot(p[i * 4] - key[0], p[i * 4 + 1] - key[1], p[i * 4 + 2] - key[2]);
+  const green = i => p[i * 4 + 1] > 110 && p[i * 4 + 1] > p[i * 4] * 1.4 && p[i * 4 + 1] > p[i * 4 + 2] * 1.4;
+  const seen = new Uint8Array(w * h), todo = [];
+  const visit = i => { if (!seen[i] && (far(i) < 70 || green(i))) { seen[i] = 1; todo.push(i); } };
+  for (let i = 0; i < w; i++) visit(i);
+  for (let y = 0; y < h; y++) { visit(y * w); visit(y * w + w - 1); }
+  while (todo.length) { const i = todo.pop(); p[i * 4 + 3] = 0; if (i % w) visit(i - 1); if (i % w < w - 1) visit(i + 1); if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w); }
+  x.putImageData(d, 0, 0);
+  return k;
+}
+for (const [id, data] of Object.entries(ART)) {
+  if (!String(data).startsWith('data:image/')) continue;
+  const img = new Image();
+  img.onload = () => { pics[id] = id.startsWith('c_') ? cutOut(img) : img; };
+  img.src = data;
+}
+// picture fills the screen, with slow camera movement
+function scenery(img, move, p, depth) {
+  const z = 1.08 + (move === 'zoomin' ? .16 * p : move === 'zoomout' ? .16 * (1 - p) : .06) * depth;
+  const s = Math.max(960 / img.width, 540 / img.height) * z, w = img.width * s, h = img.height * s;
+  const slide = move === 'panleft' ? .5 - p : move === 'panright' ? p - .5 : 0;
+  g.drawImage(img, (960 - w) / 2 + slide * (w - 960) * depth, (540 - h) * .5, w, h);
+}
+function sprite(img, x, speaking, l, i, close) {
+  const since = t - lineAt, mine = l && l.act, size = close ? 610 : 470, w = size * img.width / img.height;
+  const enter = line === 0 ? Math.max(0, 1 - since / 30) : 0;
+  let dx = enter * (x < 480 ? -260 : 260), dy = 0, turnBy = Math.sin(t / 70 + i) * .008, grow = 1 + Math.sin(t / 28 + i * 2) * .008;
+  if (speaking) dy -= Math.abs(Math.sin(t / 7)) * 5;
+  if (mine === 'jump') dy -= Math.max(0, Math.sin(Math.min(since / 30, 1) * Math.PI)) * 70;
+  if (mine === 'shake') dx += Math.sin(t * 1.4) * 9 * Math.max(0, 1 - since / 60);
+  if (mine === 'step') grow += Math.min(since / 40, 1) * .12;
+  if (mine === 'lean') turnBy += (x < 480 ? 1 : -1) * Math.min(since / 30, 1) * .07;
+  g.save();
+  g.translate(x + dx, 570 + dy); g.rotate(turnBy); g.scale(grow, grow);
+  g.shadowColor = '#0008'; g.shadowBlur = 24;
+  g.drawImage(img, -w / 2, -size, w, size);
+  g.restore();
+}
+// ---- effects ----
+function effect(name) {
+  if (name === 'rain') { g.strokeStyle = '#dbe8ff99'; g.lineWidth = 2; for (let i = 0; i < 140; i++) { const x = (i * 97) % 990, y = (i * 53 + t * 16) % 560; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y + 22); g.stroke(); } }
+  if (name === 'leaves') for (let i = 0; i < 26; i++) { const y = (i * 83 + t * (1.5 + i % 3 * .5)) % 580 - 20, x = (i * 191 + Math.sin(t / 30 + i) * 60 + 960) % 960; g.save(); g.translate(x, y); g.rotate(t / 25 + i); oval(0, 0, 9, 4, i % 2 ? '#ffb3c6' : '#ffd7e0'); g.restore(); }
+  if (name === 'sparks') for (let i = 0; i < 45; i++) { const y = 560 - (i * 71 + t * (3 + i % 4)) % 560, x = (i * 137 + Math.sin(t / 12 + i) * 25 + 960) % 960; oval(x, y, 2.5, 2.5, i % 3 ? '#ffb347' : '#fff2a8'); }
+  if (name === 'dust') for (let i = 0; i < 60; i++) oval((i * 149 + t * .6) % 960, (i * 83 + Math.sin(t / 50 + i) * 20 + 540) % 540, 1.8, 1.8, '#fff6');
+  if (name === 'speed') { g.strokeStyle = '#ffffffaa'; for (let i = 0; i < 60; i++) { const a = i * 2.4 + (t % 3) * .11, r = 330 + (i * 37) % 120; g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo(480 + Math.cos(a) * r, 270 + Math.sin(a) * r * .65); g.lineTo(480 + Math.cos(a) * 700, 270 + Math.sin(a) * 455); g.stroke(); } }
+  if (name === 'flash' && t - lineAt < 14) box(0, 0, 960, 540, `rgba(255,255,255,${1 - (t - lineAt) / 14})`);
+}
 
 // ---- drawing ----
 const oval = (x, y, rx, ry, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
@@ -135,13 +198,23 @@ function frame() {
     g.font = '22px system-ui'; g.fillText(scene < 0 ? 'Press Play' : S.title || '', 480, 280);
   } else {
     const s = cur(), l = said() || {}, who = (s.who || []).filter(k => S.cast[k]).slice(0, 4), at = i => 960 * (i + 1) / (who.length + 1), speaker = who.indexOf(l.by);
-    background(s.bg); // fills the edges when the camera is close
+    const close = s.camera === 'close' && speaker >= 0;
+    const through = Math.min((t - sceneAt) / 600, 1); // how far through this scene
+    background(s.bg); // fills the edges
     g.save();
+    if (s.effect === 'shake' && t - lineAt < 30) g.translate(Math.sin(t * 2.1) * 12, Math.cos(t * 2.7) * 9);
+    const art = painted && pics[s.img];
+    if (art) scenery(art, s.move || 'zoomin', through, .7);
     // close camera zooms slowly on the speaker
-    if (s.camera === 'close' && speaker >= 0) { const z = 1.35 + Math.min(.12, (t - lineAt) / 1500); g.translate(480, 300); g.scale(z, z); g.translate(-at(speaker), -290); }
-    background(s.bg);
-    who.forEach((k, i) => person(S.cast[k], at(i), talking && k === l.by, k === l.by ? l.mood : '', i * 2));
+    else if (close) { const z = 1.35 + Math.min(.12, (t - lineAt) / 1500); g.translate(480, 300); g.scale(z, z); g.translate(-at(speaker), -290); background(s.bg); }
+    const cast = close && painted && pics['c_' + l.by] ? [l.by] : who;
+    cast.forEach((k, i) => {
+      const on = k === l.by, x = cast === who ? at(i) : 480, cut = painted && pics['c_' + k];
+      if (cut) sprite(cut, x, talking && on, on ? l : null, i, close);
+      else person(S.cast[k], x, talking && on, on ? l.mood : '', i * 2);
+    });
     g.restore();
+    effect(s.effect);
     if (l.say) { g.fillStyle = '#000b'; g.beginPath(); g.roundRect(60, 425, 840, 100, 16); g.fill(); g.fillStyle = '#ffd36b'; g.font = 'bold 18px system-ui'; g.fillText(S.cast[l.by]?.name || '', 480, 448); g.fillStyle = '#fff'; g.font = '24px system-ui'; wrap(l.say, 480, 488, 790); }
     if (line === 0 && t - lineAt < 20) box(0, 0, 960, 540, `rgba(0,0,0,${1 - (t - lineAt) / 20})`);
   }

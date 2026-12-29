@@ -8,6 +8,7 @@ const Docs = require('./docs');
 const Preview = require('./preview');
 const update = require('./update');
 const Anime = require('./anime');
+const Director = require('./director');
 const T = require('./tabs');
 // folder, chat, undo and busy belong to the tab that asked: T.cur()
 let win, cool = {}, models = {};
@@ -425,6 +426,45 @@ ipcMain.handle('saveDoc', (_, name) => {
   try { return Docs.save(doc, edit.ops).message; } catch (e) { return 'Could not save: ' + e.message; }
 });
 ipcMain.handle('preview', () => Preview.open(T.cur().folder, win));
+ipcMain.handle('direct', async (_, want) => {
+  const tab = T.cur(), folder = tab.folder;
+  if (!folder) return 'Choose an empty folder first.';
+  if (tab.busy) return 'Still working. Wait for it to finish.';
+  const idea = String(want?.idea || '').trim().slice(0, 1000), style = ['painted', 'drawn'].includes(want?.style) ? want.style : 'both';
+  if (!idea) return 'Write your story idea first.';
+  const has = f => fs.existsSync(path.join(folder, f));
+  let ours = false;
+  try { ours = fs.readFileSync(path.join(folder, 'SKILL.md'), 'utf8').startsWith('# Anime story rules'); } catch {}
+  if (!ours && ['index.html', 'story.js', 'SKILL.md'].some(has)) return 'This folder has another project. Choose an empty folder for the anime.';
+  tab.busy = true;
+  try {
+    const s = settings(), keys = {};
+    for (const id in s.keys) keys[id] = dec(s.keys[id]);
+    if (!Object.values(keys).some(Boolean)) return 'Add at least one AI key in Keys.';
+    if (style !== 'drawn' && !keys.cloudflare) return 'Painted pictures need your Cloudflare key. Add it in Keys, or choose Drawn.';
+    if (style !== 'drawn') {
+      const ok = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancel', 'Paint'], defaultId: 0, cancelId: 0, message: `Paint up to ${Director.MAX_PAINT} pictures with Cloudflare?`, detail: 'This uses part of your free daily Cloudflare allowance. If your Cloudflare account is on a paid plan, use above the free amount is charged.' });
+      if (ok.response !== 1) return 'Cancelled.';
+    }
+    const taken = new Set();
+    const ask = async (role, system, content) => {
+      const list = C.chain('build', system.length + content.length, { keys, limits: settings().limits, used: settings().used, cool, pick: 'auto' });
+      for (const id of Agents.order(list, taken)) {
+        log(`${role}: asking ${C.P[id].name}...`);
+        T.cur().send('delta', null);
+        try { const r = await call(id, keys[id], system, [{ role: 'user', content }], []); if (r.text && !r.cut) { taken.add(id); return r.text; } }
+        catch (e) { cool[id] = Date.now() + (e.status === 429 ? 600000 : 60000); log(`${role}: ${C.P[id].name} failed: ${e.message}`); }
+      }
+      return '';
+    };
+    const made = await Director.make({ folder, idea, style, lang: ['hi-IN', 'bn-IN'].includes(want.lang) ? want.lang : 'en-IN', next: !!want.next, ask, painter: p => Director.paint(keys.cloudflare, p), log });
+    if (tab.folder !== folder) return 'The folder changed. Nothing was saved.';
+    if (!has('SKILL.md')) made.files.push({ path: 'SKILL.md', content: Anime.RULES });
+    tab.undo.push(C.writeFiles(folder, made.files));
+    Preview.open(folder, win);
+    return `${made.message} ${made.note}Press Play.`;
+  } catch (e) { return 'Anime was not made: ' + e.message; } finally { tab.busy = false; tab.send('delta', null); }
+});
 ipcMain.handle('anime', () => {
   const tab = T.cur();
   if (!tab.folder) return 'Choose an empty folder first, then press Make anime.';

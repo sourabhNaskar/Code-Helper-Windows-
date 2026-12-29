@@ -23,7 +23,7 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - Painted characters blink and talk, with a Fix face window
 - Project notes: PROJECT_NOTES.md in each project keeps goal and save history
 - Menu groups and shorter top-bar labels
-- Navy and gold colours for the top bar and main buttons
+- White theme with black buttons
 - Optional character voices from Voicebox (github.com/jamiepine/voicebox), saved into the video
 
 PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).

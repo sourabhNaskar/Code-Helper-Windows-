@@ -38,8 +38,8 @@ ipcMain.handle('projects', () => {
 });
 ipcMain.handle('greet', () => {
   const now = new Date(), h = now.getHours();
-  const name = read('memory.txt').match(/my name is (\p{L}+)/iu)?.[1] || 'Sourabh';
-  return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${name}! Today is ${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+  const name = read('memory.txt').match(/my name is (\p{L}+)/iu)?.[1];
+  return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${name ? ', ' + name : ''}! Today is ${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
 });
 ipcMain.handle('news', async () => {
   const picks = [...interests(), { name: 'Something random', q: LUCKY[Math.floor(Math.random() * LUCKY.length)] }];

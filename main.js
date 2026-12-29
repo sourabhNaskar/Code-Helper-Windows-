@@ -10,6 +10,7 @@ const update = require('./update');
 const Anime = require('./anime');
 const Director = require('./director');
 const Voicebox = require('./voicebox');
+const Faces = require('./faces');
 const T = require('./tabs');
 // folder, chat, undo and busy belong to the tab that asked: T.cur()
 let win, cool = {}, models = {};
@@ -458,7 +459,7 @@ ipcMain.handle('direct', async (_, want) => {
       }
       return '';
     };
-    const made = await Director.make({ folder, idea, style, lang: ['hi-IN', 'bn-IN'].includes(want.lang) ? want.lang : 'en-IN', next: !!want.next, ask, painter: p => Director.paint(keys.cloudflare, p), log });
+    const made = await Director.make({ folder, idea, style, lang: ['hi-IN', 'bn-IN'].includes(want.lang) ? want.lang : 'en-IN', next: !!want.next, ask, painter: p => Director.paint(keys.cloudflare, p), see: seer(keys), log });
     if (tab.folder !== folder) return 'The folder changed. Nothing was saved.';
     if (!has('SKILL.md')) made.files.push({ path: 'SKILL.md', content: Anime.RULES });
     tab.undo.push(C.writeFiles(folder, made.files));
@@ -478,6 +479,53 @@ ipcMain.handle('voiceMake', async (_, choice) => {
     Preview.open(folder, win);
     return made.message;
   } catch (e) { return e.message; } finally { tab.busy = false; }
+});
+// ask an AI that can look at pictures
+const seer = keys => async (prompt, image) => {
+  const list = C.chain('build', prompt.length, { keys, limits: settings().limits, used: settings().used, cool, pick: 'auto', images: 1 });
+  for (const id of list) {
+    T.cur().send('delta', null);
+    try { const r = await call(id, keys[id], 'You find things in pictures. Reply with JSON only.', [{ role: 'user', content: prompt }], [image]); if (Faces.parse(r.text)) return r.text; }
+    catch (e) { cool[id] = Date.now() + (e.status === 429 ? 600000 : 60000); log(`${C.P[id].name} could not look: ${e.message}`); }
+  }
+  return '';
+};
+ipcMain.handle('faceList', () => {
+  const folder = T.cur().folder;
+  if (!folder) return { error: 'Choose your anime folder first.' };
+  try {
+    const faces = Faces.saved(folder), people = Faces.characters(folder).map(c => ({ ...c, face: faces[c.id] || null }));
+    return people.length ? { folder, people } : { error: 'This story has no painted characters. Drawn characters already blink and talk.' };
+  } catch (e) { return { error: e.message }; }
+});
+const putFaces = (folder, faces) => {
+  const tab = T.cur();
+  const files = [Faces.file({ ...Faces.saved(folder), ...faces }), { path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, ...Anime.extras(folder).filter(f => f.path !== 'faces.js')];
+  tab.undo.push(C.writeFiles(folder, files));
+  Preview.open(folder, win);
+};
+ipcMain.handle('faceSave', (_, folder, id, face) => {
+  if (folder !== T.cur().folder) return 'The folder changed. Nothing was saved.';
+  const ok = Faces.clean(face);
+  if (!ok || !Faces.characters(folder).some(c => c.id === id)) return 'Click the left eye, then the right eye, then the mouth.';
+  try { putFaces(folder, { [id]: ok }); return 'Face saved. Press Play to see it.'; } catch (e) { return e.message; }
+});
+ipcMain.handle('faceFind', async () => {
+  const tab = T.cur(), folder = tab.folder;
+  if (!folder) return 'Choose your anime folder first.';
+  if (tab.busy) return 'Still working. Wait for it to finish.';
+  tab.busy = true;
+  try {
+    const s = settings(), keys = {};
+    for (const id in s.keys) keys[id] = dec(s.keys[id]);
+    const people = Faces.characters(folder);
+    if (!people.length) return 'This story has no painted characters.';
+    const found = await Faces.find(people, seer(keys), log);
+    if (tab.folder !== folder) return 'The folder changed. Nothing was saved.';
+    if (!Object.keys(found).length) return 'No face was found. Use Fix face and click the eyes and mouth yourself.';
+    putFaces(folder, found);
+    return `Found ${Object.keys(found).length} of ${people.length} faces. Press Play.`;
+  } catch (e) { return e.message; } finally { tab.busy = false; tab.send('delta', null); }
 });
 ipcMain.handle('anime', () => {
   const tab = T.cur();

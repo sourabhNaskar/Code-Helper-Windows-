@@ -11,12 +11,15 @@
 window.ART = {};
 window.VOICES = {};
 window.addVoices = v => Object.assign(VOICES, v.clips);
+window.FACES = {};
+window.addFaces = f => Object.assign(FACES, f);
 window.addScenes = list => STORY.scenes.push(...list);
 window.addPart = p => { Object.assign(STORY.cast, p.cast); STORY.scenes.push(...p.scenes); };
 window.addArt = a => Object.assign(ART, a);
 for (const p of [...(window.STORY?.parts || []), ...(window.STORY?.art || [])]) if (/^(part|art)\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
 </script>
 <script src="voices.js"></script>
+<script src="faces.js"></script>
 <script>
 const $ = id => document.getElementById(id), c = $('c'), g = c.getContext('2d');
 const S = window.STORY || { title: 'story.js has a mistake', cast: {}, scenes: [] };
@@ -47,7 +50,7 @@ function speak(l, done) {
   timer = setTimeout(next, wait * 2.5); // if Windows never says it finished
 }
 // ---- Voicebox voices (saved in voices.js, so they are also recorded) ----
-let source, voiceOut;
+let source, voiceOut, wave, levels;
 function hush() { if (source) { source.onended = null; try { source.stop(); } catch {} source = null; } }
 async function playClip(data, mine, next, wait) {
   try {
@@ -61,7 +64,7 @@ async function playClip(data, mine, next, wait) {
 // ---- soft background music ----
 function sound() {
   if (audio) return;
-  audio = new AudioContext(); voiceOut = audio.createGain(); voiceOut.connect(audio.destination); out = audio.createGain(); out.gain.value = .05; out.connect(audio.destination);
+  audio = new AudioContext(); voiceOut = audio.createGain(); voiceOut.connect(audio.destination); wave = audio.createAnalyser(); wave.fftSize = 256; voiceOut.connect(wave); levels = new Uint8Array(wave.fftSize); out = audio.createGain(); out.gain.value = .05; out.connect(audio.destination);
   let n = 0; const notes = [262, 294, 330, 392, 440, 523, 440, 392];
   beat = setInterval(() => {
     if (!playing || !musicOn) return;
@@ -133,7 +136,30 @@ function scenery(img, move, p, depth) {
   const slide = move === 'panleft' ? .5 - p : move === 'panright' ? p - .5 : 0;
   g.drawImage(img, (960 - w) / 2 + slide * (w - 960) * depth, (540 - h) * .5, w, h);
 }
-function sprite(img, x, speaking, l, i, close) {
+// blink and talk, drawn over the painted face
+const skins = {};
+function skinAt(img, id, part) {
+  const k = id + part.x + part.y;
+  if (!skins[k]) { const d = img.getContext('2d').getImageData(Math.min(img.width - 1, Math.round(part.x * img.width)), Math.min(img.height - 1, Math.round(part.y * img.height + part.w * img.width * .75)), 1, 1).data; skins[k] = d[3] ? `rgb(${d[0]},${d[1]},${d[2]})` : '#f5c9a5'; }
+  return skins[k];
+}
+function mouthOpen() {
+  if (source && wave) { wave.getByteTimeDomainData(levels); return Math.min(1, Math.sqrt(levels.reduce((n, v) => n + (v - 128) ** 2, 0) / levels.length) / 28); }
+  return Math.abs(Math.sin(t / 4)) * (.6 + .4 * Math.sin(t / 11));
+}
+function alive(img, id, w, size, speaking, i) {
+  const f = FACES[id];
+  if (!f) return;
+  const at = p => [-w / 2 + p.x * w, -size + p.y * size, p.w * w];
+  if ((t + i * 47) % 170 < 8) for (const part of [f.left, f.right]) {
+    const [x, y, wide] = at(part);
+    oval(x, y, wide * .62, wide * .46, skinAt(img, id, part));
+    g.strokeStyle = '#2a1a22'; g.lineWidth = Math.max(2, wide * .09); g.beginPath(); g.arc(x, y - wide * .25, wide * .55, Math.PI * .2, Math.PI * .8); g.stroke();
+  }
+  const open = speaking ? mouthOpen() : 0;
+  if (open > .08) { const [x, y, wide] = at(f.mouth); oval(x, y, wide * .5, wide * (.12 + open * .38), '#5a1a28'); oval(x, y + wide * open * .18, wide * .28, wide * open * .14, '#d9687a'); }
+}
+function sprite(img, x, speaking, l, i, close, id) {
   const since = t - lineAt, mine = l && l.act, size = close ? 610 : 470, w = size * img.width / img.height;
   const enter = line === 0 ? Math.max(0, 1 - since / 30) : 0;
   let dx = enter * (x < 480 ? -260 : 260), dy = 0, turnBy = Math.sin(t / 70 + i) * .008, grow = 1 + Math.sin(t / 28 + i * 2) * .008;
@@ -146,6 +172,8 @@ function sprite(img, x, speaking, l, i, close) {
   g.translate(x + dx, 570 + dy); g.rotate(turnBy); g.scale(grow, grow);
   g.shadowColor = '#0008'; g.shadowBlur = 24;
   g.drawImage(img, -w / 2, -size, w, size);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0;
+  alive(img, id, w, size, speaking, i);
   g.restore();
 }
 // ---- effects ----
@@ -228,7 +256,7 @@ function frame() {
     const cast = close && painted && pics['c_' + l.by] ? [l.by] : who;
     cast.forEach((k, i) => {
       const on = k === l.by, x = cast === who ? at(i) : 480, cut = painted && pics['c_' + k];
-      if (cut) sprite(cut, x, talking && on, on ? l : null, i, close);
+      if (cut) sprite(cut, x, talking && on, on ? l : null, i, close, 'c_' + k);
       else person(S.cast[k], x, talking && on, on ? l.mood : '', i * 2);
     });
     g.restore();

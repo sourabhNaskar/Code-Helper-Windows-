@@ -1,6 +1,7 @@
 // The anime team: Writer -> Director -> Screenwriter (different AIs), then the Painter (Cloudflare).
 // The AIs send only data. The app checks it and writes the files itself.
 const fs = require('fs'), path = require('path');
+const { extras } = require('./anime'), Faces = require('./faces');
 const MAX_PAINT = 14, PAINT_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 
 const WRITER = 'You are the Writer of an original anime. Write a short story outline with a hook, a problem, a turning point and an ending. 2 to 4 original characters with a clear look and personality. Never use characters or names from existing anime, films or games. No blood or gore. Maximum 250 words.';
@@ -59,7 +60,7 @@ function existing(folder) {
 }
 
 // ask(role, system, content) -> text; returns the files to write
-async function make({ folder, idea, style, lang, next, ask, painter, log }) {
+async function make({ folder, idea, style, lang, next, ask, painter, see, log }) {
   const old = next ? existing(folder) : null;
   if (next && !old) throw new Error('There is no story to continue here. Untick "next part" first.');
   const before = old ? `This is the NEXT PART of "${old.story.title}". Keep the same characters: ${Object.entries(old.cast).map(([k, p]) => `${k} (${p.name}, ${p.look || ''})`).join('; ')}. It ended with: ${old.last.at(-1)?.lines.map(l => l.say).join(' ')}\n` : '';
@@ -91,7 +92,11 @@ async function make({ folder, idea, style, lang, next, ask, painter, log }) {
     }
   }
   const files = [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }];
-  if (!fs.existsSync(path.join(folder, 'voices.js'))) files.push({ path: 'voices.js', content: 'addVoices({"who":{},"clips":{}});\n' });
+  const people = Object.keys(art).filter(id => id.startsWith('c_')).map(id => ({ id, name: story.cast[id.slice(2)].name, image: art[id] }));
+  const faces = people.length && see ? await Faces.find(people, see, log) : {};
+  const missing = extras(folder);
+  if (Object.keys(faces).length) files.push(Faces.file({ ...Faces.saved(folder), ...faces }), ...missing.filter(f => f.path !== 'faces.js'));
+  else files.push(...missing);
   if (Object.keys(art).length) files.push({ path: `art${n}.js`, content: `addArt(${JSON.stringify(art)});\n` });
   const arts = Object.keys(art).length ? [`art${n}.js`] : [];
   if (old) {

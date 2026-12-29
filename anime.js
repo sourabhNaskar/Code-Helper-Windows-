@@ -34,12 +34,16 @@ Write only the story. New story: replace story.js. Keep the same format as the o
 - To make it longer, do not rewrite story.js scenes: add a new file part2.js containing addScenes([ ...scenes ]); and put 'part2.js' in the parts list of story.js. Then part3.js and so on.
 `;
 
+// the player loads these; make the missing ones so it shows no errors
+const EMPTY = { 'voices.js': 'addVoices({"who":{},"clips":{}});\n', 'faces.js': 'addFaces({});\n' };
+const extras = folder => Object.entries(EMPTY).filter(([f]) => !fs.existsSync(path.join(folder, f))).map(([path, content]) => ({ path, content }));
+
 // returns the files to write, or a message
 function files(folder) {
   const read = f => { try { return fs.readFileSync(path.join(folder, f), 'utf8'); } catch { return null; } };
   if (read('SKILL.md')?.startsWith('# Anime story rules')) return { ready: true };
   const taken = ['index.html', 'story.js', 'SKILL.md'].filter(f => read(f) !== null);
   if (taken.length) return { message: 'This folder already has ' + taken.join(', ') + '. Choose an empty folder for the anime.' };
-  return { files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'story.js', content: STORY }, { path: 'voices.js', content: 'addVoices({"who":{},"clips":{}});\n' }, { path: 'SKILL.md', content: RULES }] };
+  return { files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'story.js', content: STORY }, ...extras(folder), { path: 'SKILL.md', content: RULES }] };
 }
-module.exports = { files, RULES, STORY };
+module.exports = { files, extras, RULES, STORY };

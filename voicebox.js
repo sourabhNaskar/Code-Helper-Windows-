@@ -2,6 +2,7 @@
 const { session } = require('electron');
 const fs = require('fs'), path = require('path');
 const { lock, pick, safeWindow } = require('./appcheck');
+const { extras } = require('./anime');
 const BASE = 'http://127.0.0.1:17493'; // only this PC, never the internet
 const KOKORO = { en: [['af_bella', 'Bella', 'female'], ['af_heart', 'Heart', 'female'], ['af_sky', 'Sky', 'female'], ['am_adam', 'Adam', 'male'], ['am_michael', 'Michael', 'male'], ['am_puck', 'Puck', 'male']], hi: [['hf_alpha', 'Alpha', 'female'], ['hf_beta', 'Beta', 'female'], ['hm_omega', 'Omega', 'male'], ['hm_psi', 'Psi', 'male']] };
 
@@ -97,7 +98,7 @@ async function make(folder, choice, log) {
   }
   if (!Object.keys(data.clips).length) throw new Error(problem || 'No voice was chosen.');
   return {
-    files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'voices.js', content: `addVoices(${JSON.stringify(data)});\n` }],
+    files: [{ path: 'index.html', content: fs.readFileSync(path.join(__dirname, 'anime.html'), 'utf8') }, { path: 'voices.js', content: `addVoices(${JSON.stringify(data)});\n` }, ...extras(folder).filter(f => f.path !== 'voices.js')],
     message: `${made} new voice lines made, ${Object.keys(data.clips).length} ready.${problem ? ' Stopped: ' + problem + ' Press Make voices again to continue.' : ' Press Play.'}`
   };
 }

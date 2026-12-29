@@ -14,6 +14,9 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - 3D "solar system" screen to add and test AIs
 - Makes EXE and APK files (APK needs Android Studio, installed separately)
 - Built-in FreeLLMAPI engine
+- Tests made web pages and sends errors to the AI to fix (you approve each save)
+- Daily AI limit meter
+- Your own skills, and per-project rules in SKILL.md
 
 ## Please note
 - Free AI services can read what you send. Do not send office or personal data.

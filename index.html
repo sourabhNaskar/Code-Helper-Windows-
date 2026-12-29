@@ -29,12 +29,12 @@ body{background:#fafafa;color:#18181b;font-family:'Segoe UI',system-ui,sans-seri
 #rain{display:none}
 aside{background:#fff;border-right:1px solid #e4e4e7;padding:14px}
 aside button{border-color:transparent;background:none}
-header{background:#ea580c;padding:6px 10px;border-bottom:1px solid #c2410c;gap:4px;font-size:13px}
-header button,header select{background:#fff;color:#18181b;border:1px solid #fff;border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.2}
-header select{padding:4px 6px;max-width:170px}
-header button.go{background:#18181b;border-color:#18181b;color:#fff}
-header #path{color:#fff7ed;font-size:11px}
-header button:hover{background:#fff7ed;border-color:#fff7ed}
+header{background:linear-gradient(180deg,#4a4e57 0%,#23262c 45%,#111316 55%,#0a0b0d 100%);padding:6px 10px;border-bottom:1px solid #000;box-shadow:inset 0 1px 0 #8a8f99,0 2px 6px #0004;gap:4px;font-size:13px}
+header button,header select{background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b;border:1px solid #6b7079;border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.2;box-shadow:inset 0 1px 0 #fff}
+header select{padding:4px 6px;max-width:170px;background:#e4e6ea}
+header button.go{background:linear-gradient(180deg,#3f434b,#17191d);border-color:#000;color:#f4f5f7;box-shadow:inset 0 1px 0 #6b7079}
+header #path{color:#c9ccd3;font-size:11px}
+header button:hover{background:linear-gradient(180deg,#ffffff,#dfe2e7);border-color:#9ca3af}
 #more summary{background:#fff}
 
 header,footer{border-color:#e4e4e7}
@@ -54,7 +54,8 @@ textarea{border-radius:14px;padding:12px 14px}
 textarea:focus{outline:2px solid #18181b33}
 details pre{background:#f4f4f5}
 #more{position:relative}
-#more summary{list-style:none;cursor:pointer;border:1px solid #e4e4e7;border-radius:10px;padding:8px 12px;background:#fff;color:#18181b}
+#more summary{list-style:none;cursor:pointer;border:1px solid #6b7079;border-radius:6px;padding:4px 8px;font-size:12px;background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b}
+header #more summary{border-radius:6px}
 #more summary::-webkit-details-marker{display:none}
 #menu{position:absolute;right:0;top:calc(100% + 6px);z-index:10;width:230px;max-height:65vh;overflow:auto;background:#fff;border:1px solid #e4e4e7;border-radius:14px;box-shadow:0 12px 32px #0002;padding:8px;display:flex;flex-direction:column;gap:2px}
 #menu button{text-align:left;border:0;flex:none}

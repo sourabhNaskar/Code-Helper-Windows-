@@ -50,10 +50,7 @@ module.exports = function (M) {
     if (process.platform !== 'win32') return 'Building works only on Windows.';
     const sdk = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk');
     if (kind === 'apk' && !fs.existsSync(sdk)) {
-      const q = await dialog.showMessageBox({ type: 'question', buttons: ['Cancel', 'Set up now'], defaultId: 0, cancelId: 0, message: 'APK tools are not installed yet. Set them up now?', detail: 'A black window opens and installs Android Studio from Google. It is several GB and you accept Google\'s licenses there. You need to do this only once.' });
-      if (q.response !== 1) return 'Cancelled. APK needs the Android tools.';
-      const problem = await shell.openPath(path.join(__dirname, 'SETUP_APK.bat'));
-      return problem ? 'Could not start the setup: ' + problem : 'Setup started. Follow the black window. When Android Studio has finished, press Make APK again.';
+      return 'APK tools are not installed. Run Install_Android_Studio.bat (a separate file), finish the Android Studio setup, then press Make APK again.';
     }
     const r = await dialog.showMessageBox({ type: 'question', buttons: ['Cancel', 'Build'], defaultId: 0, cancelId: 0, message: 'Build ' + kind.toUpperCase() + ' from this folder?', detail: folder + '\n\nThis downloads build tools (large) and can take many minutes. Build only an app you trust.' });
     if (r.response !== 1) return 'Cancelled.';

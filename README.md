@@ -12,7 +12,7 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - Several free AIs, switching when one reaches its limit
 - Agent team: planner, coder, reviewer, tester and more
 - 3D "solar system" screen to add and test AIs
-- Makes EXE and APK files (APK needs a one-time setup)
+- Makes EXE and APK files (APK needs Android Studio, installed separately)
 - Built-in FreeLLMAPI engine
 
 ## Please note

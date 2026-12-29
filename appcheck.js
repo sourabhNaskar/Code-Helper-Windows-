@@ -10,30 +10,39 @@ function pick(folder, saved) {
     .find(f => f.startsWith(path.resolve(folder) + path.sep) && fs.existsSync(f));
 }
 
-module.exports = async function check(folder, saved = []) {
-  const file = folder && pick(folder, saved);
-  if (!file) return { skipped: 'No HTML page to test.' };
-  const root = pathToFileURL(fs.realpathSync(folder) + path.sep).href;
-  const errors = [], offline = [];
-  const ses = session.fromPartition('appcheck');
-  // only files inside the project folder may load
+// only files inside the project folder may load; nothing from the internet
+function lock(ses, folder, errors, offline) {
   ses.webRequest.onBeforeRequest((d, done) => {
     let ok = /^(data|blob):/.test(d.url);
     if (d.url.startsWith('file:')) {
-      try { const f = fs.realpathSync(fileURLToPath(d.url)); ok = pathToFileURL(f).href.startsWith(root) && !SECRET.test(path.basename(f)); }
-      catch { errors.push('Missing file: ' + decodeURIComponent(d.url.split('/').pop())); }
+      try {
+        const root = pathToFileURL(fs.realpathSync(folder()) + path.sep).href;
+        const f = fs.realpathSync(fileURLToPath(d.url)); ok = pathToFileURL(f).href.startsWith(root) && !SECRET.test(path.basename(f));
+      } catch { errors.push('Missing file: ' + decodeURIComponent(d.url.split('/').pop())); }
     }
     if (/^(https?|wss?):/.test(d.url)) offline.push(d.url.slice(0, 100));
     done({ cancel: !ok });
   });
   ses.setPermissionRequestHandler((_, __, done) => done(false));
-  ses.on('will-download', e => e.preventDefault());
-  const win = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, disableDialogs: true } });
+  if (!ses.listenerCount('will-download')) ses.on('will-download', e => e.preventDefault());
+}
+function safeWindow(ses, options, web = {}) {
+  const win = new BrowserWindow({ ...options, webPreferences: { ...web, session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  return win;
+}
+
+module.exports = async function check(folder, saved = []) {
+  const file = folder && pick(folder, saved);
+  if (!file) return { skipped: 'No HTML page to test.' };
+  const errors = [], offline = [];
+  const ses = session.fromPartition('appcheck');
+  lock(ses, () => folder, errors, offline);
+  const win = safeWindow(ses, { show: false, width: 1000, height: 700 }, { disableDialogs: true });
   const wc = win.webContents;
   wc.setAudioMuted(true);
-  wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
-  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-  wc.on('will-navigate', e => e.preventDefault());
   wc.on('console-message', (e, level, message) => { if (e.level === 'error' || level === 3) errors.push(String(e.message || message).slice(0, 300)); });
   wc.on('render-process-gone', () => errors.push('The page crashed.'));
   let frozen = false;
@@ -48,3 +57,4 @@ module.exports = async function check(folder, saved = []) {
   } finally { if (!win.isDestroyed()) win.destroy(); }
   return { page: path.relative(folder, file), errors: [...new Set(errors)].slice(0, 8), offline: offline.length > 0 };
 };
+Object.assign(module.exports, { lock, pick, safeWindow });

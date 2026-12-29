@@ -17,6 +17,11 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - Tests made web pages and sends errors to the AI to fix (you approve each save)
 - Daily AI limit meter
 - Your own skills, and per-project rules in SKILL.md
+- Reads PDF, Word and Excel files; edits Word and Excel as a new copy
+- Live preview, search old chats, one-press update
+- Anime maker: simple 2D cartoon with Windows voices and music
+
+PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).
 
 ## Please note
 - Free AI services can read what you send. Do not send office or personal data.

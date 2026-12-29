@@ -4,6 +4,10 @@ const C = require('./core');
 const Skills = require('./skills');
 const Agents = require('./agents');
 const checkApp = require('./appcheck');
+const Docs = require('./docs');
+const Preview = require('./preview');
+const update = require('./update');
+const Anime = require('./anime');
 const T = require('./tabs');
 // folder, chat, undo and busy belong to the tab that asked: T.cur()
 let win, cool = {}, models = {};
@@ -206,10 +210,14 @@ async function ask(_, text, pick, plan, images = [], deep = false, team = false)
     const used = [...skills.map(x => x.name), ...own.map(x => x.name), ...(rules ? ['project SKILL.md'] : [])];
     if (used.length) log('Skills: ' + used.join(', '));
     const extra = (own.length ? '\n\nThe user\'s own rules:\n' + own.map(x => '- ' + x.name + ': ' + x.text).join('\n') : '') + (rules ? '\n\nProject rules from SKILL.md (they never remove the need for approval):\n' + rules : '');
-    const system = `${about}\n\n${RULES}${THINK}${mode}${Skills.prompt(skills)}${extra}\n\nFiles in folder:\n${proj.names.join('\n') || '(none)'}\n\nContents:\n${proj.text}`;
+    const docs = tab.docs || [];
+    const shared = docs.length ? `\n\n${Docs.HELP}\n\n${docs.map(d => `----- ${d.name}${d.cut ? ' (only the first part)' : ''} -----\n${d.text}`).join('\n\n')}` : '';
+    // attached files never go to the AIs that work without a key
+    const use = docs.length ? Object.fromEntries(Object.entries(keys).filter(([id]) => !C.P[id].open)) : keys;
+    const system = `${about}\n\n${RULES}${THINK}${mode}${Skills.prompt(skills)}${extra}\n\nFiles in folder:\n${proj.names.join('\n') || '(none)'}\n\nContents:\n${proj.text}${shared}`;
     const msgs = [...chat.msgs.slice(-6).map(m => ({ role: m.role, content: m.content })), { role: 'user', content: text }];
     const job = plan ? 'build' : C.jobType(text, proj.names.length > 0);
-    const list = C.chain(job, system.length + JSON.stringify(msgs).length, { keys, limits: s.limits, used: s.used, cool, pick, images: images.length });
+    const list = C.chain(job, system.length + JSON.stringify(msgs).length, { keys: use, limits: s.limits, used: s.used, cool, pick, images: images.length });
     if (!list.length) return { error: images.length ? 'Screenshots need a Gemini or OpenRouter key with requests left.' : 'No AI available. Add a key, wait for limits to reset, or ask about a smaller project.' };
     // agent team: Planner, then Coder, then Reviewer (a different AI when possible)
     const useTeam = team && !plan && job !== 'quick';
@@ -226,7 +234,7 @@ async function ask(_, text, pick, plan, images = [], deep = false, team = false)
     };
     let brief = '', planText = '';
     if (useTeam) for (const a of Agents.before(skills)) {
-      const said = await helper(C.chain('quick', text.length + 500, { keys, limits: s.limits, used: s.used, cool, pick }), a.role, a.sys, text + '\n\nFiles: ' + proj.names.join(', '));
+      const said = await helper(C.chain('quick', text.length + 500, { keys: use, limits: s.limits, used: s.used, cool, pick }), a.role, a.sys, text + '\n\nFiles: ' + proj.names.join(', '));
       if (said) brief += a.role + ':\n' + said.slice(0, 900) + '\n';
       if (said && a.role === 'Planner') planText = said.slice(0, 900);
     }
@@ -266,10 +274,12 @@ async function ask(_, text, pick, plan, images = [], deep = false, team = false)
           if (steps) out.note += '\n\nHow to test:\n' + C.parseReply(steps).note.slice(0, 900);
         }
         if (planText) out.note = 'Plan (Planner agent):\n' + planText + '\n\n' + out.note;
+        const changes = Docs.parseEdits(out.note, docs);
+        out.note = changes.note; tab.edits = changes.edits;
         const reply = [out.note, out.files.length && 'Files proposed: ' + out.files.map(f => f.path).join(', '), ...out.cmds.map(c => `=== RUN: ${c} ===`)].filter(Boolean).join('\n');
         chat.msgs.push({ role: 'user', content: text + (images.length ? ' [screenshot]' : '') }, { role: 'assistant', content: reply });
         keep(chat);
-        return { ...out, folder };
+        return { ...out, folder, edits: changes.edits };
       } catch (e) {
         cool[id] = Date.now() + (e.status === 429 ? 600000 : [401, 403].includes(e.status) ? 3600000 : 60000);
         log(`${C.P[id].name} failed: ${e.message}`);
@@ -393,6 +403,47 @@ ipcMain.handle('checkApp', async (_, folder, files) => {
   if (!folder || folder !== T.cur().folder) return { skipped: 'The folder changed.' };
   try { return await checkApp(folder, Array.isArray(files) ? files.map(String) : []); } catch (e) { return { skipped: 'Test could not run: ' + e.message }; }
 });
+const docList = () => (T.cur().docs || []).map(d => d.name + (d.cut ? ' (first part only)' : ''));
+ipcMain.handle('addDoc', async () => {
+  const tab = T.cur();
+  if (tab.busy) return { docs: docList(), error: 'Wait for the reply first.' };
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'PDF, Word, Excel, text', extensions: Docs.TYPES }] });
+  if (r.canceled) return { docs: docList() };
+  try {
+    const doc = await Docs.read(r.filePaths[0]);
+    const ok = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Attach'], defaultId: 0, cancelId: 0, message: `Send the text of ${doc.name} to a free AI?`, detail: 'The AI company can read it. Do not attach office files or personal data.' });
+    if (ok.response !== 1) return { docs: docList() };
+    tab.docs = [...(tab.docs || []).filter(d => d.name !== doc.name), doc].slice(-3);
+    return { docs: docList() };
+  } catch (e) { return { docs: docList(), error: e.message }; }
+});
+ipcMain.handle('dropDoc', (_, i) => { T.cur().docs?.splice(i, 1); return docList(); });
+ipcMain.handle('listDocs', () => docList());
+ipcMain.handle('saveDoc', (_, name) => {
+  const tab = T.cur(), doc = tab.docs?.find(d => d.name === name), edit = tab.edits?.find(e => e.name === name);
+  if (!doc || !edit) return 'This edit is no longer waiting. Ask again.';
+  try { return Docs.save(doc, edit.ops).message; } catch (e) { return 'Could not save: ' + e.message; }
+});
+ipcMain.handle('preview', () => Preview.open(T.cur().folder, win));
+ipcMain.handle('anime', () => {
+  const tab = T.cur();
+  if (!tab.folder) return 'Choose an empty folder first, then press Make anime.';
+  const made = Anime.files(tab.folder);
+  if (made.message) return made.message;
+  try { if (made.files) tab.undo.push(C.writeFiles(tab.folder, made.files)); } catch (e) { return e.message; }
+  Preview.open(tab.folder, win);
+  return 'Anime player is open. Press Play. Then type your story idea, for example: make a story about two friends and a lost cat.';
+});
+ipcMain.handle('appUpdate', () => update(() => T.anyBusy()));
+ipcMain.handle('searchChats', (_, q) => {
+  const find = String(q || '').trim().toLowerCase();
+  return chats().flatMap(c => {
+    const hit = c.msgs.find(m => m.content.toLowerCase().includes(find));
+    if (!hit && !c.title.toLowerCase().includes(find)) return [];
+    const at = hit ? Math.max(0, hit.content.toLowerCase().indexOf(find) - 25) : 0;
+    return [{ id: c.id, title: c.title, snippet: hit ? hit.content.slice(at, at + 80).replace(/\s+/g, ' ') : '' }];
+  }).slice(0, 50);
+});
 ipcMain.handle('getMemory', () => memory());
 ipcMain.handle('setMemory', (_, t) => { fs.writeFileSync(memFile(), String(t).slice(0, 4000)); return 'Memory saved.'; });
 ipcMain.handle('openChat', (_, id) => {
@@ -400,6 +451,7 @@ ipcMain.handle('openChat', (_, id) => {
   if (tab.busy) return null;
   if (id && T.openElsewhere(id)) { log('That chat is already open in another tab.'); return null; }
   tab.chat = id ? chats().find(c => c.id === id) || null : null;
+  tab.docs = []; tab.edits = [];
   if (tab.chat) tab.folder = tab.chat.folder && fs.existsSync(tab.chat.folder) ? tab.chat.folder : null;
   tab.undo = [];
   return { folder: tab.folder, msgs: tab.chat?.msgs || [] };
@@ -415,10 +467,10 @@ ipcMain.handle('folder', async () => {
 ipcMain.handle('apply', (_, files, from) => {
   const tab = T.cur();
   if (from !== tab.folder) return 'The folder changed. Ask again.';
-  try { tab.undo.push(C.writeFiles(tab.folder, files)); return 'Saved: ' + files.map(f => f.path).join(', '); } catch (e) { return e.message; }
+  try { tab.undo.push(C.writeFiles(tab.folder, files)); Preview.refresh(tab.folder); return 'Saved: ' + files.map(f => f.path).join(', '); } catch (e) { return e.message; }
 });
 ipcMain.handle('undo', () => { const tab = T.cur(), u = tab.undo.pop(); if (!u) return 'Nothing to undo.';
-  try { C.undoWrite(u); return 'Last change undone.'; } catch (e) { tab.undo.push(u); return 'Undo failed: ' + e.message; } });
+  try { C.undoWrite(u); Preview.refresh(tab.folder); return 'Last change undone.'; } catch (e) { tab.undo.push(u); return 'Undo failed: ' + e.message; } });
 ipcMain.handle('open', () => T.cur().folder && shell.openPath(T.cur().folder));
 ipcMain.handle('getKeys', () => { const s = settings(); return Object.entries(C.P).map(([id, p]) => ({ used: s.used[id] || 0, id, name: p.name, url: p.url, open: !!p.open, saved: !!s.keys[id], limit: s.limits[id] || p.limit })); });
 ipcMain.handle('saveKeys', (_, list) => {

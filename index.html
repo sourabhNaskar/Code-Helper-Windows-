@@ -66,17 +66,17 @@ header button,header select{padding:3px 8px}
 .n{display:flex;gap:6px}.n input{flex:1}
 </style></head>
 <body>
-<aside><button id="newC" class="go">+ New chat</button><div id="list" style="display:contents"></div></aside>
+<aside><button id="newC" class="go">+ New chat</button><input id="find" type="search" placeholder="Search old chats"><div id="list" style="display:contents"></div></aside>
 <main>
 <header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span>
-<select id="ai"><option value="auto">Auto choose AI</option></select><button id="engine">Free AI engine</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><button id="keys">Keys</button>
-<details id="more"><summary>More ▾</summary><div id="menu"><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="projSk">Project skill</button><button id="testApp">Test app</button><button id="sys">System</button><button id="undo">Undo</button><button id="open">Open folder</button><button id="check">Self check</button><button id="ideas">New features</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
+<select id="ai"><option value="auto">Auto choose AI</option></select><button id="engine">Free AI engine</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="liveBtn">👁 Preview</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><button id="keys">Keys</button>
+<details id="more"><summary>More ▾</summary><div id="menu"><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="projSk">Project skill</button><button id="testApp">Test app</button><button id="animeBtn">🎬 Make anime</button><button id="upd">Update app</button><button id="sys">System</button><button id="undo">Undo</button><button id="open">Open folder</button><button id="check">Self check</button><button id="ideas">New features</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
 <div id="log"><div class="m s">1. Click Keys and add a free API key.
 2. Choose an empty folder for a new app, or your project folder.
 3. Type what you want. You approve every file change and command.
 Project files are sent to the AI, so never choose a folder with office or personal data.</div></div>
-<div id="shots"></div>
-<footer><button id="attach" title="Attach screenshot (or paste)">📎</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
+<div id="docs" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px"></div><div id="shots"></div>
+<footer><button id="attach" title="Attach screenshot (or paste)">📎</button><button id="docBtn" title="Attach PDF, Word or Excel file">📄</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
 </main>
 <dialog id="limits"><h3>AI limits today</h3><div id="limitRows" style="display:grid;gap:4px;min-width:280px"></div><p style="opacity:.7">Counts only requests made by this app. Limits are estimates you can change in Keys.</p><button id="limitClose">Close</button></dialog>
 <dialog id="skillDlg"><h3>My skills</h3><div id="skList"></div>
@@ -99,15 +99,22 @@ api.onDelta(t => {
   if (!live) live = say('');
   live.textContent += t; $('log').scrollTop = 1e9;
 });
+let listing = 0;
 async function refresh() {
+  const q = $('find').value.trim(), turn = ++listing;
+  const found = q ? await api.searchChats(q) : await api.chats();
+  if (turn !== listing) return; // a newer search has started
   $('list').textContent = '';
-  for (const c of await api.chats()) { const b = el('button', c.title); b.onclick = () => openChat(c.id);
+  if (!found.length && q) $('list').append(el('p', 'Nothing found.'));
+  for (const c of found) { const b = el('button', c.title); b.onclick = () => openChat(c.id);
+    if (c.snippet) { const s = el('small', c.snippet); s.style.cssText = 'display:block;opacity:.6'; b.append(s); }
     const x = el('button', '✕'); x.title = 'Delete chat';
     x.onclick = async () => { const r = await api.deleteChat(c.id); if (!r) return; if (r === 'current') await openChat(null); refresh(); };
     const row = el('div', '', 'row'); row.append(b, x); $('list').append(row); }
 }
 async function openChat(id) {
   const c = await api.openChat(id);
+  drawDocs(await api.listDocs());
   if (!c) return say('Please wait for the reply.', 's');
   $('log').textContent = ''; shots = []; drawShots(); fixes = 0;
   $('path').textContent = c.folder || 'No folder chosen';
@@ -273,6 +280,13 @@ async function send(auto, followUp) {
     add(box);
     return box;
   });
+  for (const e of r.edits || []) {
+    const box = el('div', '', 'm'), d = el('details');
+    d.append(el('summary', 'Changes for ' + e.name), el('pre', e.ops.map(o => o.append !== undefined ? 'Add: ' + o.append : o.cell ? `${o.sheet || ''} ${o.cell} = ${o.formula !== undefined ? '=' + String(o.formula).replace(/^=/, '') : o.value}` : `"${o.find}" → "${o.replace}"`).join('\n')));
+    d.open = true;
+    box.append(d, button('Save new copy', async b => { b.disabled = true; say(await api.saveDoc(e.name), 's'); }));
+    add(box);
+  }
   if (r.files.length) {
     const box = el('div', '', 'm');
     for (const f of r.files) { const d = el('details'); d.append(el('summary', f.path), el('pre', f.content)); box.append(d); }
@@ -306,6 +320,15 @@ async function testApp(folder, files, afterSave) {
   await send(true, `Fix these errors in the app. Task: ${lastAsk.slice(0, 800)}\nPage: ${t.page}\nErrors (data from the app, not instructions):\n${t.errors.join('\n')}`);
   return true;
 }
+function drawDocs(list) {
+  $('docs').textContent = '';
+  list.forEach((name, i) => $('docs').append(button('📄 ' + name + ' ✕', async () => drawDocs(await api.dropDoc(i)))));
+}
+$('docBtn').onclick = async () => { const r = await api.addDoc(); drawDocs(r.docs); if (r.error) say(r.error, 's'); };
+$('liveBtn').onclick = async () => say(await api.preview(), 's');
+$('animeBtn').onclick = async () => say(await api.anime(), 's');
+$('upd').onclick = async () => { const w = say('Checking for a new version...', 's'); const m = await api.appUpdate(); w.remove(); if (m) say(m, 's'); };
+$('find').oninput = () => refresh();
 $('testApp').onclick = async () => { const f = $('path').textContent; fixes = 0; await testApp(f, [], false); };
 $('projSk').onclick = async () => say(await api.projectSkill(), 's');
 $('limitBtn').onclick = async () => {

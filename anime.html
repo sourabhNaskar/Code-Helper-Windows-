@@ -1,0 +1,151 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Anime player</title>
+<style>body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;text-align:center}canvas{width:100%;max-width:960px;display:block;margin:auto}button{margin:6px 3px;padding:8px 14px;border-radius:8px;border:0;cursor:pointer}p{margin:6px;opacity:.7}</style>
+<canvas id="c" width="960" height="540"></canvas>
+<div><button id="play">▶ Play</button><button id="back">⏮</button><button id="next">⏭</button><button id="again">↺ Start</button><button id="voice">🔊 Voices on</button><button id="music">🎵 Music on</button><button id="rec">⏺ Record video</button></div>
+<p id="info">Record video saves picture and music. To save voices too, record the screen with Windows Snipping Tool.</p>
+<script src="story.js"></script>
+<script>
+// extra parts add more scenes: addScenes([...])
+window.addScenes = list => STORY.scenes.push(...list);
+for (const p of (window.STORY?.parts || [])) if (/^part\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
+</script>
+<script>
+const $ = id => document.getElementById(id), c = $('c'), g = c.getContext('2d');
+const S = window.STORY || { title: 'story.js has a mistake', cast: {}, scenes: [] };
+let scene = -1, line = 0, playing = false, talking = false, t = 0, lineAt = 0, turn = 0, voiceOn = true, musicOn = true, timer, audio, out, beat, rec;
+const cur = () => S.scenes[scene], said = () => cur()?.lines?.[line];
+
+// ---- voices (free Windows voices) ----
+function speak(l, done) {
+  clearTimeout(timer);
+  const mine = ++turn, next = () => { if (mine === turn) { talking = false; clearTimeout(timer); timer = setTimeout(done, 500); } };
+  const wait = Math.max(1800, String(l.say).length * 75);
+  talking = true;
+  if (!voiceOn || !window.speechSynthesis) return void (timer = setTimeout(next, wait));
+  speechSynthesis.cancel();
+  const who = S.cast[l.by] || {}, u = new SpeechSynthesisUtterance(String(l.say)), lang = S.lang || 'en';
+  const all = speechSynthesis.getVoices(), same = all.filter(v => v.lang.startsWith(lang.slice(0, 2))), list = same.length ? same : all;
+  const female = /female|zira|heera|neerja|swara|tanishaa|aria|jenny|hazel|susan/i, male = /\bmale|david|ravi|mark|prabhat|madhur|bashkar|guy|george/i;
+  u.voice = list.find(v => (who.voice === 'male' ? male : female).test(v.name)) || list[0] || null;
+  u.lang = u.voice?.lang || lang;
+  u.pitch = who.pitch || (who.voice === 'male' ? .85 : 1.25); u.rate = 1;
+  u.onend = next;
+  // a voice that fails must not make the lines rush past
+  u.onerror = () => { if (mine === turn) { clearTimeout(timer); timer = setTimeout(next, wait); } };
+  speechSynthesis.speak(u);
+  timer = setTimeout(next, wait * 2.5); // if Windows never says it finished
+}
+// ---- soft background music ----
+function sound() {
+  if (audio) return;
+  audio = new AudioContext(); out = audio.createGain(); out.gain.value = .05; out.connect(audio.destination);
+  let n = 0; const notes = [262, 294, 330, 392, 440, 523, 440, 392];
+  beat = setInterval(() => {
+    if (!playing || !musicOn) return;
+    const o = audio.createOscillator(), e = audio.createGain(), at = audio.currentTime;
+    o.type = 'triangle'; o.frequency.value = notes[(n * (cur()?.bg === 'night' ? 3 : 1)) % notes.length] / (cur()?.bg === 'night' || cur()?.bg === 'rain' ? 2 : 1); n++;
+    e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(1, at + .05); e.gain.exponentialRampToValueAtTime(.01, at + .7);
+    o.connect(e); e.connect(out); o.start(at); o.stop(at + .75);
+  }, 420);
+}
+// ---- story ----
+function go(s, l = 0) {
+  if (s >= S.scenes.length) { playing = false; talking = false; scene = S.scenes.length; label(); rec?.state === 'recording' && rec.stop(); return; }
+  scene = Math.max(0, s); line = l; lineAt = t; label();
+  if (playing && said()) speak(said(), step);
+  else if (playing) timer = setTimeout(step, 2000);
+}
+const step = () => { if (!playing) return; line + 1 < (cur()?.lines?.length || 0) ? go(scene, line + 1) : go(scene + 1); };
+function stop() { playing = false; talking = false; turn++; clearTimeout(timer); window.speechSynthesis?.cancel(); label(); }
+function label() { $('play').textContent = playing ? '⏸ Pause' : '▶ Play'; }
+function play() { sound(); audio.resume(); playing = true; if (scene < 0 || scene >= S.scenes.length) go(0); else go(scene, line); }
+$('play').onclick = () => playing ? stop() : play();
+$('again').onclick = () => { stop(); scene = -1; line = 0; };
+$('next').onclick = () => { const was = playing; stop(); playing = was; go(scene + 1); };
+$('back').onclick = () => { const was = playing; stop(); playing = was; go(scene - 1); };
+$('voice').onclick = () => { voiceOn = !voiceOn; $('voice').textContent = voiceOn ? '🔊 Voices on' : '🔇 Voices off'; if (playing) go(scene, line); };
+$('music').onclick = () => { musicOn = !musicOn; $('music').textContent = musicOn ? '🎵 Music on' : '🎵 Music off'; };
+$('rec').onclick = () => {
+  if (rec?.state === 'recording') return void rec.stop();
+  sound();
+  const video = c.captureStream(30), dest = audio.createMediaStreamDestination(); out.connect(dest); video.addTrack(dest.stream.getAudioTracks()[0]);
+  const parts = []; rec = new MediaRecorder(video, { mimeType: 'video/webm' });
+  rec.ondataavailable = e => parts.push(e.data);
+  rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); a.download = 'anime.webm'; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
+  rec.start(); $('rec').textContent = '⏹ Stop recording'; stop(); scene = -1; play();
+};
+
+// ---- drawing ----
+const oval = (x, y, rx, ry, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+const box = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+function background(bg) {
+  const sky = { day: ['#7ec8ff', '#d8f3ff'], sunset: ['#4b2a6b', '#ff9a5c'], night: ['#090d2b', '#27336b'], room: ['#c9b6a6', '#e8dccf'], school: ['#b8d8c8', '#e6f2ea'], rain: ['#44546a', '#8496ad'] }[bg] || ['#7ec8ff', '#d8f3ff'];
+  const grad = g.createLinearGradient(0, 0, 0, 400); grad.addColorStop(0, sky[0]); grad.addColorStop(1, sky[1]); box(0, 0, 960, 540, grad);
+  if (bg === 'room' || bg === 'school') {
+    box(0, 390, 960, 150, '#8a6248');
+    if (bg === 'school') { box(250, 70, 460, 200, '#2f5d46'); box(250, 270, 460, 10, '#8a6248'); } else { box(90, 80, 190, 170, '#f7f3ee'); box(100, 90, 170, 150, '#9fd4ff'); box(182, 90, 6, 150, '#f7f3ee'); box(700, 150, 150, 240, '#a5714f'); }
+    return;
+  }
+  if (bg === 'night') { for (let i = 0; i < 90; i++) oval((i * 137) % 960, (i * 71) % 290, 1.6, 1.6, `rgba(255,255,255,${.4 + .6 * Math.abs(Math.sin(t / 40 + i))})`); oval(790, 100, 44, 44, '#fdf6cf'); }
+  else if (bg === 'sunset') oval(480, 330, 90, 90, '#ffd36b');
+  else if (bg !== 'rain') for (let i = 0; i < 4; i++) { const x = (i * 290 + t * .3) % 1200 - 120; oval(x, 90 + i % 2 * 60, 70, 26, '#fff'); oval(x + 40, 75 + i % 2 * 60, 45, 30, '#fff'); }
+  oval(200, 500, 500, 130, bg === 'night' ? '#14213d' : '#5a9e5a'); oval(760, 520, 500, 150, bg === 'night' ? '#10192f' : '#4c8a4c');
+  if (bg === 'rain') { g.strokeStyle = '#cfe0ff88'; g.lineWidth = 2; for (let i = 0; i < 130; i++) { const x = (i * 97) % 990, y = (i * 53 + t * 14) % 560; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 18); g.stroke(); } }
+}
+function person(p, x, speaking, mood, shift) {
+  const skin = p.skin || '#f5c9a5', hair = p.hair || '#33284f', y = 270 + Math.sin(t / 25 + shift) * 3 - (speaking && mood === 'surprised' ? 8 : 0);
+  if (p.style === 'long') { box(x - 82, y - 30, 164, 190, hair); oval(x, y + 160, 82, 24, hair); }
+  g.fillStyle = p.clothes || '#4a6fd8'; g.beginPath(); g.moveTo(x - 52, y + 70); g.lineTo(x + 52, y + 70); g.lineTo(x + 100, 540); g.lineTo(x - 100, 540); g.fill();
+  box(x - 17, y + 55, 34, 30, skin);
+  oval(x, y, 72, 76, skin);
+  g.fillStyle = hair; g.beginPath(); g.ellipse(x, y - 14, 80, 74, 0, Math.PI, 0);
+  const tip = p.style === 'spiky' ? -34 : 0;
+  for (let i = 0; i <= 5; i++) { g.lineTo(x + 80 - i * 32, y - 14 + (i % 2 ? -26 : 8)); }
+  g.fill();
+  if (tip) for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * 30 - 18, y - 70); g.lineTo(x + i * 40, y - 120); g.lineTo(x + i * 30 + 18, y - 70); g.fill(); }
+  if (p.style === 'bun') oval(x, y - 96, 30, 28, hair);
+  const blink = (t + shift * 40) % 190 < 7;
+  for (const side of [-1, 1]) {
+    const ex = x + side * 28, ey = y + 4;
+    if (blink || mood === 'happy' && speaking) { g.strokeStyle = '#222'; g.lineWidth = 4; g.beginPath(); g.arc(ex, ey + 6, 14, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    else { oval(ex, ey, 15, 19, '#fff'); oval(ex, ey + 2, 10, 14, p.eyes || '#3a5fc8'); oval(ex, ey + 3, 5, 8, '#111'); oval(ex - 3, ey - 5, 4, 4, '#fff'); }
+    const tilt = mood === 'angry' ? side * -10 : mood === 'sad' ? side * 9 : 0;
+    g.strokeStyle = hair; g.lineWidth = 5; g.beginPath(); g.moveTo(ex - 15, ey - 30 - tilt); g.lineTo(ex + 15, ey - 30 + tilt); g.stroke();
+    if (mood === 'happy') oval(ex + side * 14, y + 30, 12, 6, '#ff7a8a66');
+  }
+  if (mood === 'sad') oval(x - 40, y + 30 + t % 30 / 3, 5, 8, '#8fd0ff');
+  const open = speaking ? 4 + Math.abs(Math.sin(t / 4)) * 14 : 0;
+  if (open) oval(x, y + 46, 14, open, '#7a2535');
+  else { g.strokeStyle = '#7a2535'; g.lineWidth = 3; g.beginPath(); mood === 'sad' || mood === 'angry' ? g.arc(x, y + 58, 14, Math.PI * 1.2, Math.PI * 1.8) : g.arc(x, y + 36, 14, Math.PI * .2, Math.PI * .8); g.stroke(); }
+}
+function wrap(text, x, y, width) {
+  let row = '', rows = [];
+  for (const w of String(text).split(' ')) { if (g.measureText(row + w).width > width && row) { rows.push(row); row = ''; } row += w + ' '; }
+  rows.push(row);
+  rows.slice(0, 3).forEach((r, i) => g.fillText(r.trim(), x, y + i * 30 - (Math.min(rows.length, 3) - 1) * 15));
+}
+function frame() {
+  t++;
+  g.textAlign = 'center';
+  if (scene < 0 || scene >= S.scenes.length) {
+    background(scene < 0 ? 'sunset' : 'night');
+    g.fillStyle = '#fff'; g.font = 'bold 52px system-ui'; wrap(scene < 0 ? S.title || 'My anime' : 'The End', 480, 200, 860);
+    g.font = '22px system-ui'; g.fillText(scene < 0 ? 'Press Play' : S.title || '', 480, 280);
+  } else {
+    const s = cur(), l = said() || {}, who = (s.who || []).filter(k => S.cast[k]).slice(0, 4), at = i => 960 * (i + 1) / (who.length + 1), speaker = who.indexOf(l.by);
+    background(s.bg); // fills the edges when the camera is close
+    g.save();
+    // close camera zooms slowly on the speaker
+    if (s.camera === 'close' && speaker >= 0) { const z = 1.35 + Math.min(.12, (t - lineAt) / 1500); g.translate(480, 300); g.scale(z, z); g.translate(-at(speaker), -290); }
+    background(s.bg);
+    who.forEach((k, i) => person(S.cast[k], at(i), talking && k === l.by, k === l.by ? l.mood : '', i * 2));
+    g.restore();
+    if (l.say) { g.fillStyle = '#000b'; g.beginPath(); g.roundRect(60, 425, 840, 100, 16); g.fill(); g.fillStyle = '#ffd36b'; g.font = 'bold 18px system-ui'; g.fillText(S.cast[l.by]?.name || '', 480, 448); g.fillStyle = '#fff'; g.font = '24px system-ui'; wrap(l.say, 480, 488, 790); }
+    if (line === 0 && t - lineAt < 20) box(0, 0, 960, 540, `rgba(0,0,0,${1 - (t - lineAt) / 20})`);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>

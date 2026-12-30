@@ -30,7 +30,7 @@ test('network scans are restricted and use bounded command arguments', () => {
   assert.throws(() => cyber.commandFor('nmap', null, '8.8.8.8'), /private\/local/);
   const nuclei = cyber.commandFor('nuclei', null, '127.0.0.1');
   assert.ok(nuclei.args.includes('2'));
-  assert.ok(nuclei.args.includes('medium'));
+  assert.ok(nuclei.args.includes('info,low,medium'));
 });
 
 test('project scanners use the selected local folder and no shell command', () => {

@@ -28,7 +28,8 @@ test('security prompts select a bounded set of defensive references', () => {
   const selected = skills.pick('Please perform a security audit of my API.');
   assert.ok(selected.length > 0);
   assert.ok(selected.length <= 4);
-  assert.ok(selected.every(s => s.enabled));
+  const enabledNames = new Set(skills.list().filter(s => s.enabled).map(s => s.name));
+  assert.ok(selected.every(s => enabledNames.has(s.name)));
   const prompt = skills.prompt(selected);
   assert.match(prompt, /written permission/);
   assert.match(prompt, /Do not provide credential theft/);
@@ -55,8 +56,8 @@ test('renderer has a searchable catalogue and one-time permission is implemented
 
 test('saved API keys are not returned by the renderer key-list IPC', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
-  const match = main.match(/ipcMain\.handle\('getKeys',[\s\S]*?\);/);
-  assert.ok(match, 'getKeys IPC handler must exist');
-  assert.match(match[0], /saved: !!s\.keys\[id\]/);
-  assert.doesNotMatch(match[0], /dec\(|decryptString|keys:/);
+  const keyHandler = main.split('\n').find(line => line.includes("ipcMain.handle('getKeys'"));
+  assert.ok(keyHandler, 'getKeys IPC handler must exist');
+  assert.match(keyHandler, /saved: !!s\.keys\[id\]/);
+  assert.doesNotMatch(keyHandler, /dec\(|decryptString|keys:/);
 });

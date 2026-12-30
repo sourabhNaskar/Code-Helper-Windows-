@@ -97,16 +97,22 @@ textarea:focus{outline:2px solid #ffffff33}
 .amhead b{flex:1;font-size:15px}
 .amhead .hint{display:none}
 .amhead button{background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b;border:1px solid #6b7079}
-#net{position:relative;width:340px;height:210px;margin:8px auto 0;flex:none}
-#net svg{position:absolute;left:0;top:0;width:340px;height:210px}
+#net{position:relative;width:340px;height:210px;margin:8px auto 0;flex:none;isolation:isolate}
+#wires{position:absolute;left:0;top:0;width:340px;height:210px}
 #pc{position:absolute;left:118px;top:82px;width:104px;height:46px;border-radius:6px;background:linear-gradient(#2b2f36,#111316);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #0003;z-index:5}
 #pc::after{content:"";position:absolute;left:44px;top:46px;width:16px;height:8px;background:#6b7079;border-radius:0 0 3px 3px}
-.srv{position:absolute;width:64px;height:40px;box-sizing:border-box;border-radius:6px;background:linear-gradient(#f4f5f7,#c9ccd3);border:1px solid #6b7079;cursor:pointer;padding:5px 6px;font-size:10px;font-weight:600;color:#18181b;box-shadow:0 2px 4px #0002;z-index:6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.srv:hover{transform:translateY(-2px)}
-.srv.sel{outline:2px solid #18181b;outline-offset:1px}
-.led{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:#a1a1aa;box-shadow:0 0 3px currentColor}
-.sname{display:block;margin-right:10px;overflow:hidden;text-overflow:ellipsis}
-#aiPanel{background:#fff;border-top:1px solid #e4e4e7;padding:8px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
+.srv{position:absolute;width:60px;height:58px;cursor:pointer;z-index:6;text-align:center}
+.srv svg.bot{display:block;margin:0 auto;overflow:visible;animation:bob 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+.srv .c{fill:var(--c,#a1a1aa)}
+.srv .scr{opacity:.85}
+.srv .ant{animation:pulse 1.6s ease-in-out infinite}
+.srv .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.srv:hover svg.bot,.srv.sel svg.bot{filter:drop-shadow(0 0 4px var(--c,#888))}
+.sname{display:block;width:60px;margin-top:1px;font-size:10px;font-weight:600;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#aiPanel{position:relative;z-index:10;background:#fff;border-top:1px solid #e4e4e7;padding:8px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
 .aihead{display:flex;gap:10px;align-items:center}
 .aihead .ailogo{width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
 .aiinfo1{display:flex;flex-direction:column}
@@ -657,7 +663,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
 <script>
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 340, H = 210, SW = 64, SH = 40;
+  const W = 340, H = 210, SW = 60, SH = 58;
   const net = $('net'), wires = $('wires'), panel = $('aiPanel');
   const results = {}; let busy = ''; let nodes = []; let sel = null;
   const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -673,8 +679,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
   function paintStatus() {
     nodes.forEach(n => {
       const [t, col] = status(n.k);
-      n.el.querySelector('.led').style.background = col;
-      n.el.querySelector('.led').style.color = col;
+      n.el.style.setProperty('--c', col);
       n.line.setAttribute('stroke', col);
       n.line.setAttribute('stroke-width', '2');
       n.line.setAttribute('stroke-dasharray', (n.k.saved || n.k.open) ? '' : '4 4');
@@ -688,11 +693,19 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
     nodes.forEach((n, i) => {
       const row = i < top ? 0 : 1, idx = row === 0 ? i : i - top, cnt = row === 0 ? top : bottom;
       const gap = (W - cnt * SW) / (cnt + 1);
-      const x = gap + idx * (SW + gap), y = row === 0 ? 10 : H - SH - 10;
+      const x = gap + idx * (SW + gap), y = row === 0 ? 4 : H - SH - 4;
       n.el.style.left = x + 'px'; n.el.style.top = y + 'px';
       n.line.setAttribute('x1', W / 2); n.line.setAttribute('y1', H / 2);
-      n.line.setAttribute('x2', x + SW / 2); n.line.setAttribute('y2', y + SH / 2);
+      n.line.setAttribute('x2', x + SW / 2); n.line.setAttribute('y2', y + 22);
     });
+  }
+  function botSVG(i) {
+    const bodies = [
+      '<line x1="22" y1="9" x2="22" y2="3" stroke="#52525b" stroke-width="1.5"/><circle class="c ant" cx="22" cy="2.5" r="2.5"/><rect x="8" y="9" width="28" height="22" rx="6" fill="#e4e4e7" stroke="#52525b"/><circle class="c eye" cx="16" cy="19" r="3"/><circle class="c eye" cx="28" cy="19" r="3"/><rect x="17" y="25" width="10" height="2" rx="1" fill="#52525b"/><rect x="12" y="33" width="20" height="9" rx="3" fill="#a1a1aa"/>',
+      '<ellipse cx="22" cy="20" rx="14" ry="12" fill="#f4f5f7" stroke="#52525b"/><rect x="10" y="15" width="24" height="9" rx="4" fill="#18181b"/><circle class="c eye" cx="17" cy="19.5" r="2.2"/><circle class="c eye" cx="27" cy="19.5" r="2.2"/><circle cx="7" cy="21" r="3" fill="#6b7079"/><circle cx="37" cy="21" r="3" fill="#6b7079"/><rect x="14" y="33" width="16" height="7" rx="2" fill="#6b7079"/><circle class="c ant" cx="22" cy="6" r="2"/>',
+      '<circle class="c ant" cx="22" cy="5" r="2"/><rect x="7" y="8" width="30" height="24" rx="4" fill="#2b2f36"/><rect class="c scr" x="11" y="13" width="22" height="12" rx="3"/><rect class="eye" x="15" y="16" width="3" height="5" rx="1" fill="#111316"/><rect class="eye" x="26" y="16" width="3" height="5" rx="1" fill="#111316"/><rect x="12" y="32" width="5" height="7" fill="#6b7079"/><rect x="27" y="32" width="5" height="7" fill="#6b7079"/>'
+    ];
+    return '<svg class="bot" viewBox="0 0 44 44" width="44" height="44">' + bodies[i % 3] + '</svg>';
   }
   function select(k) {
     sel = k;
@@ -737,7 +750,9 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
       const line = document.createElementNS(NS, 'line');
       wires.append(line);
       const node = el('div', '', 'srv');
-      node.append(el('span', '', 'led'), el('span', title(k), 'sname'));
+      node.innerHTML = botSVG(nodes.length);
+      node.style.setProperty('--d', (nodes.length * 0.35) + 's');
+      node.append(el('span', title(k), 'sname'));
       node.onclick = () => select(k);
       net.append(node); nodes.push({ k, el: node, line });
     });

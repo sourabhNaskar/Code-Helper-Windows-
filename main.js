@@ -440,7 +440,7 @@ function startCyberProcess(command, cwd, label) {
     if (size < 500000) { chunks.push(value); size += value.length; }
     emit({ jobId: id, type, text: value });
   };
-  const job = { child, label, cancelled: false };
+  const job = { child, label, cancelled: false, tab: targetTab };
   cyberJobs.set(id, job);
   child.stdout.on('data', d => addOutput('stdout', d));
   child.stderr.on('data', d => addOutput('stderr', d));
@@ -464,6 +464,7 @@ function startCyberProcess(command, cwd, label) {
 }
 ipcMain.handle('cyberList', () => CyberTools.list());
 ipcMain.handle('cyberInstall', async (_, toolId) => {
+  if ([...cyberJobs.values()].some(j => j.tab === T.cur())) return { error: 'A cybersecurity task is already running in this tab. Cancel or wait for it first.' };
   let command;
   try { command = CyberTools.installFor(String(toolId || '')); } catch (e) { return { error: e.message }; }
   const tool = CyberTools.TOOLS.find(x => x.id === toolId);
@@ -478,6 +479,7 @@ ipcMain.handle('cyberInstall', async (_, toolId) => {
   return { jobId: startCyberProcess(command, app.getPath('userData'), 'Install ' + tool.name), command: preview };
 });
 ipcMain.handle('cyberRun', async (_, toolId, target, authorised) => {
+  if ([...cyberJobs.values()].some(j => j.tab === T.cur())) return { error: 'A cybersecurity task is already running in this tab. Cancel or wait for it first.' };
   if (authorised !== true) return { error: 'Confirm that you own this system or have explicit written permission to test it.' };
   const tool = CyberTools.TOOLS.find(x => x.id === toolId);
   if (!tool) return { error: 'Unknown security tool.' };

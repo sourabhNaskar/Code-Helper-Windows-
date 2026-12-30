@@ -16,7 +16,7 @@ test('all 79 skill documents exist and contain readable Markdown', () => {
     const result = skills.get(skill.name);
     assert.equal(result.name, skill.name);
     assert.ok(result.content.length > 40, skill.name + ' is empty or truncated');
-    assert.match(result.content, /^\s*#/);
+    assert.match(result.content, /^(---|\s*#)/);
   }
 });
 

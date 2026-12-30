@@ -91,6 +91,25 @@ textarea:focus{outline:2px solid #ffffff33}
 #menu hr{border-top-color:#3b3f48}
 #menu .grp{color:#9aa0aa}
 ::-webkit-scrollbar-thumb{background:#444a55}
+#solar{width:min(920px,95vw);height:min(680px,92vh);padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
+#solar[open]{display:flex;flex-direction:column}
+.amhead{display:flex;gap:8px;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#4a4e57,#111316);color:#fff}
+.amhead b{flex:1;font-size:15px}
+.amhead .hint{font-size:12px;opacity:.75}
+.amhead button{background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b;border:1px solid #6b7079}
+#aiGrid{flex:1;min-height:0;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+.aicard{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px #0000000d}
+.ailogo{width:38px;height:38px;border-radius:10px;color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
+.aititle{font-weight:600;font-size:15px}
+.aistat{font-size:13px;font-weight:600}
+.ailim{font-size:12px;color:#71717a;min-height:14px}
+.airow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.airow a{font-size:12px}
+.aiinfo{display:none;flex-direction:column;gap:6px;margin-top:4px;border-top:1px solid #e4e4e7;padding-top:8px}
+.aicard.open .aiinfo{display:flex}
+.aiinfo input{width:100%;box-sizing:border-box}
+.aimsg{font-size:12px;color:#52525b;min-height:14px}
+.amnote{margin:0;padding:10px 16px;font-size:12px;color:#52525b;border-top:1px solid #e4e4e7;background:#fff}
 /* narrow pane (side by side): more room for the chat */
 @media (max-width:760px){
 body{font-size:13px}
@@ -606,17 +625,7 @@ $('closeK').onclick = () => $('dlg').close();
 })();
 </script>
 <style>
-#solar{width:min(1100px,96vw);height:min(720px,94vh);padding:0;border:0;border-radius:16px;background:radial-gradient(circle at 50% 46%,#1b2147,#05060f 70%);color:#e8ecff;overflow:hidden}
-#solar[open]{display:flex;flex-direction:column}
-#solar header{display:flex;gap:8px;align-items:center;padding:10px 14px;background:none;border:0}
-#solar header b{flex:1}
-#solarMap{flex:1;min-height:0;width:100%;cursor:grab;touch-action:none;user-select:none}
-#solarMap.drag{cursor:grabbing}
-#solarMap g.p{cursor:pointer}
-#solarMap text{fill:#e8ecff;font:14px system-ui,sans-serif;text-anchor:middle;pointer-events:none}
-#solarCard{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:rgba(255,255,255,.07);min-height:58px}
-#solarCard input{flex:1;min-width:180px}
-#solarCard a{color:#8fc2ff}
+
 /* planet bots: awake and moving when connected, asleep when not */
 .bot{animation:bob 2.6s ease-in-out infinite}
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
@@ -634,154 +643,66 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
 @keyframes spinny{50%{transform:rotate(14deg) scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.bot,.eye,.tip,.wave,.zz{animation:none!important}}
 </style>
-<dialog id="solar">
-<header><b>☀️ Your AI solar system</b><span style="font-size:12px;opacity:.7">Drag to turn · wheel to zoom</span><button id="solarSpin">⏸ Stop</button><button id="solarReset">Reset view</button><button id="solarNew">Find new free AI</button><button id="solarClose">Close</button></header>
-<svg id="solarMap" viewBox="-500 -300 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
-<div id="solarCard">Click a planet to add or test that AI. Bright line = connected.</div>
-</dialog>
+<dialog id="solar"><div class="amhead"><b>Your AIs</b><span class="hint">Working AIs are used first. Free AIs have daily limits.</span><button id="solarNew">Find new free AI</button><button id="solarClose">Close</button></div><div id="aiGrid"></div><p class="amnote" id="aiNote">Press Test to check a key. Keys are saved only when you press Save key.</p></dialog>
 <script>
 (() => {
-  const NS = 'http://www.w3.org/2000/svg', map = $('solarMap'), card = $('solarCard');
-  const make = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.append(n); return n; };
+  const grid = $('aiGrid'); const results = {}; let busy = ''; const refreshers = [];
   const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const results = {}; let planets = [], timer = 0, turn = 0, busy = '';
-  // a small 3D camera: yaw turns the system, pitch tips it, zoom moves closer
-  let fit = 1; const HOME = { yaw: 0, pitch: .5, zoom: 1 }; let cam = { ...HOME }, spin = true, over = false, drag = null, world = null, sun = null, rings = [], order = '';
-  function project(x, y, z) {
-    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y2 = y * cp + z1 * sp, depth = z1 * cp - y * sp;
-    const scale = 900 / (900 - depth) * cam.zoom * fit;
-    return { x: x1 * scale, y: y2 * scale, depth, scale };
+  const title = k => k.name.replace(' (no key)', '');
+  function status(k) {
+    if (busy === k.name) return ['Asking now', '#ca8a04'];
+    const r = results[k.id];
+    if (r === true) return ['Working', '#16a34a'];
+    if (r === false) return ['Failed test', '#dc2626'];
+    if (k.saved || k.open) return ['Added, not tested', '#52525b'];
+    return ['Not added', '#a1a1aa'];
   }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function place() {
-    // shrink the whole system when it is tipped, so no planet leaves the screen
-    fit = 1; let wide = 1, tall = 1;
-    for (let i = 0; i < 24; i++) { const q = project(Math.cos(i / 12 * Math.PI) * 420, 0, Math.sin(i / 12 * Math.PI) * 420); wide = Math.max(wide, Math.abs(q.x) / cam.zoom); tall = Math.max(tall, Math.abs(q.y) / cam.zoom); }
-    fit = Math.min(1, 455 / wide, 240 / tall);
-    for (const [ring, r] of rings) ring.setAttribute('d', 'M' + Array.from({ length: 73 }, (_, i) => { const a = i / 36 * Math.PI, q = project(Math.cos(a) * r, 0, Math.sin(a) * r); return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'));
-    const centre = project(0, 0, 0), list = [{ g: sun, depth: 0 }];
-    sun.setAttribute('transform', `translate(${centre.x},${centre.y}) scale(${centre.scale})`);
-    for (const p of planets) {
-      const a = p.angle + turn * p.speed, q = project(Math.cos(a) * p.r, p.h, Math.sin(a) * p.r);
-      p.g.setAttribute('transform', `translate(${q.x},${q.y}) scale(${q.scale / fit * Math.max(fit, .9)})`);
-      p.g.style.opacity = Math.min(1, .8 + q.depth / 900);
-      p.line.setAttribute('x2', q.x); p.line.setAttribute('y2', q.y);
-      list.push({ g: p.g, depth: q.depth });
-    }
-    // nearer things are drawn last, so they pass in front of the sun
-    list.sort((a, b) => a.depth - b.depth);
-    const now = list.map(o => o.g.dataset.id).join();
-    if (now !== order && !drag && !over) { order = now; for (const o of list) world.append(o.g); }
-  }
-  function paint(p) {
-    const on = p.k.saved, r = results[p.k.id];
-    p.line.setAttribute('stroke', on ? (r === false ? '#ff6b6b' : '#7df9ff') : '#56608f');
-    p.line.setAttribute('stroke-width', on ? (busy === p.k.name ? 7 : 3) : 1);
-    p.line.setAttribute('stroke-dasharray', on ? '' : '4 8');
-    p.line.style.filter = on ? 'drop-shadow(0 0 6px #7df9ff)' : '';
-    p.ring.setAttribute('stroke', r === true ? '#4ade80' : r === false ? '#ff6b6b' : on ? '#7df9ff' : '#56608f');
-    p.g.classList.toggle('off', !on); p.g.classList.toggle('busy', busy === p.k.name);
-    if (p.face && p.awake !== !!on) { p.awake = !!on; robot(p); }
-  }
-  // a small robot drawn for this app; each planet gets its own head shape and antenna
-  function robot(p) {
-    p.face.textContent = '';
-    const bot = make('g', { class: 'bot', style: `animation-delay:-${p.n * .37}s` }, p.face), light = `hsl(${hue(p.k.id)},90%,82%)`, on = p.awake, kind = p.n % 3;
-    make('line', { x1: 0, y1: -14, x2: 0, y2: -23, stroke: light, 'stroke-width': 2.5 }, bot);
-    make('circle', { cx: 0, cy: -24, r: 3.5, fill: on ? '#ffe36e' : '#8b93b8', class: on ? 'tip' : '' }, bot);
-    for (const x of [-20, 15]) make('rect', { x, y: -4, width: 5, height: 10, rx: 2, fill: light }, bot);
-    make('rect', { x: -16, y: -14, width: 32, height: 29, rx: [8, 14, 4][kind], fill: light }, bot);
-    make('rect', { x: -12, y: -9, width: 24, height: 17, rx: [5, 8, 3][kind], fill: '#0b1026' }, bot);
-    for (const x of [-5.5, 5.5]) {
-      if (on) make('circle', { cx: x, cy: -2, r: 3.2, fill: '#7df9ff', class: 'eye', style: `animation-delay:-${p.n * .53}s` }, bot);
-      else make('line', { x1: x - 3, y1: -2, x2: x + 3, y2: -2, stroke: '#8b93b8', 'stroke-width': 2 }, bot);
-    }
-    make('path', { d: on ? 'M-5 3 Q0 7 5 3' : 'M-3 4 H3', fill: 'none', stroke: on ? '#7df9ff' : '#8b93b8', 'stroke-width': 1.8 }, bot);
-    if (on) make('rect', { x: 19, y: 4, width: 11, height: 4, rx: 2, fill: light, class: 'wave' }, bot);
-    else make('text', { x: 24, y: -18, class: 'zz', style: 'font-size:13px' }, bot).textContent = 'z';
-  }
-  async function draw() {
-    const keys = await api.getKeys();
-    map.textContent = ''; planets = []; rings = []; order = '';
-    const inner = Math.min(6, keys.length), defs = make('defs', {}, map);
-    const ball = (id, light, mid, dark) => { const g = make('radialGradient', { id, cx: '35%', cy: '30%', r: '75%' }, defs); for (const [o, c] of [[0, light], [.55, mid], [1, dark]]) make('stop', { offset: o, 'stop-color': c }, g); };
-    for (let i = 0; i < 90; i++) make('circle', { cx: (i * 397) % 1000 - 500, cy: (i * 211) % 600 - 300, r: i % 7 ? .8 : 1.6, fill: '#ffffff', opacity: .25 + (i % 5) * .12 }, map);
-    for (const r of [250, 420]) rings.push([make('path', { fill: 'none', stroke: '#ffffff2b' }, map), r]);
-    const lines = make('g', {}, map); world = make('g', {}, map);
-    keys.forEach((k, i) => {
-      const first = i < inner, n = first ? inner : keys.length - inner, j = first ? i : i - inner;
-      const line = make('line', { x1: 0, y1: 0 }, lines), g = make('g', { class: 'p', 'data-id': k.id, tabindex: 0, role: 'button', 'aria-label': k.name }, world);
-      const h = hue(k.id), shade = 'ball' + i;
-      ball(shade, `hsl(${h},85%,${k.saved ? 78 : 52}%)`, `hsl(${h},68%,${k.saved ? 46 : 28}%)`, `hsl(${h},70%,${k.saved ? 14 : 9}%)`);
-      make('circle', { r: 30, fill: `url(#${shade})` }, g);
-      const ring = make('circle', { r: 35, fill: 'none', 'stroke-width': 3 }, g);
-      const face = make('g', {}, g);
-      make('text', { y: 54 }, g).textContent = k.name.replace(' (no key)', '').slice(0, 18);
-      const p = { k, g, line, ring, r: first ? 250 : 420, h: (i % 3 - 1) * 26, angle: j / n * 2 * Math.PI + (first ? 0 : .35), speed: first ? 1 : .6 };
-      p.face = face; p.n = i; paint(p);
-      g.onclick = () => { if (!moved) choose(p); }; g.onpointerenter = () => over = true; g.onpointerleave = () => over = false; g.onkeydown = e => { if (e.key === 'Enter') choose(p); };
-      planets.push(p); paint(p);
-    });
-    // the sun is this app
-    sun = make('g', { 'data-id': 'sun' }, world);
-    ball('sunball', '#fff6c8', '#ffb020', '#c45a00');
-    make('circle', { r: 66, fill: 'url(#sunball)', style: 'filter:drop-shadow(0 0 34px #ff9d00)' }, sun);
-    for (const [word, y] of [['Code', -2], ['Helper', 20]]) make('text', { y, style: 'fill:#3a1d00;font-weight:700;font-size:17px' }, sun).textContent = word;
-    place();
-  }
-  function choose(p) {
-    const k = p.k, key = el('input'), state = el('span', k.saved ? 'Connected' : 'Not connected'), name = el('b', k.name);
-    key.type = 'password'; key.placeholder = k.id === 'cloudflare' ? 'AccountID:APIToken' : k.saved ? 'Saved. Paste only to change it.' : 'Paste your free key';
-    // two separate buttons: Add keeps the key, Test only checks it
-    const add = button('Add', async b => {
+  function card(k) {
+    const c = el('div', '', 'aicard');
+    const logo = el('div', title(k).charAt(0).toUpperCase(), 'ailogo'); logo.style.background = `hsl(${hue(k.id)},50%,38%)`;
+    const st = el('div', '', 'aistat');
+    const info = el('div', '', 'aiinfo');
+    const key = el('input'); key.type = 'password';
+    key.placeholder = k.id === 'cloudflare' ? 'AccountID:APIToken' : k.saved ? 'Saved. Paste only to change it.' : 'Paste your free key';
+    const msg = el('div', '', 'aimsg');
+    const refresh = () => { const [t, col] = status(k); st.textContent = t; st.style.color = col; toggle.textContent = k.saved || k.open ? 'Change key' : 'Add key'; };
+    const add = button('Save key', async b => {
       const typed = key.value.trim();
-      if (!k.open && !typed) return void (state.textContent = 'Paste a key first.');
+      if (!k.open && !typed) return void (msg.textContent = 'Paste a key first.');
       b.disabled = true;
-      try {
-        await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]);
-        k.saved = true; delete results[k.id]; key.value = ''; state.textContent = 'Added. Press Test to check it.';
-      } catch (e) { state.textContent = e.message; }
-      b.disabled = false; paint(p);
+      try { await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]); k.saved = true; delete results[k.id]; key.value = ''; msg.textContent = 'Added. Press Test to check it.'; }
+      catch (e) { msg.textContent = e.message; }
+      b.disabled = false; refresh(); refreshAll();
     });
     const test = button('Test', async b => {
       const typed = key.value.trim();
-      if (!k.saved && !k.open && !typed) return void (state.textContent = 'Paste a key first.');
-      b.disabled = true; state.textContent = 'Testing...';
-      try {
-        const answer = await api.testKey(k.id, typed);
-        results[k.id] = answer.startsWith('✅'); state.textContent = answer + (k.saved && !typed ? '' : ' (not added yet)');
-      } catch (e) { state.textContent = e.message; }
-      b.disabled = false; paint(p);
+      if (!k.saved && !k.open && !typed) return void (msg.textContent = 'Paste a key first.');
+      b.disabled = true; msg.textContent = 'Testing...';
+      try { const answer = await api.testKey(k.id, typed); results[k.id] = answer.startsWith('✅'); msg.textContent = answer + (k.saved && !typed ? '' : ' (not added yet)'); }
+      catch (e) { msg.textContent = e.message; }
+      b.disabled = false; refresh(); refreshAll();
     });
-    card.textContent = ''; card.append(name);
-    if (!k.open) { const a = el('a', 'get free key'); a.href = k.url; a.target = '_blank'; card.append(a, key); }
-    card.append(add, test, state);
+    const toggle = button(k.saved || k.open ? 'Change key' : 'Add key', () => c.classList.toggle('open'));
+    const link = k.open ? null : el('a', 'Get free key'); if (link) { link.href = k.url; link.target = '_blank'; }
+    info.append(key, add, test, msg);
+    const row = el('div', '', 'airow');
+    row.append(test, toggle);
+    if (!k.open && link) row.append(link);
+    c.append(logo, el('div', title(k), 'aititle'), st, el('div', k.limit ? 'About ' + k.limit + ' requests a day' : '', 'ailim'), row, info);
+    if (!k.saved && !k.open) c.classList.add('open');
+    refresh(); refreshers.push(refresh);
+    return c;
   }
-  const open = async () => {
-    over = false; drag = null; await draw(); $('solar').showModal(); clearInterval(timer);
-    // planets stop while the mouse is on one, so it is easy to click
-    timer = setInterval(() => { if (spin && !over && !drag && !still) { turn += .0025; place(); } }, 40);
-  };
-  let moved = false;
-  map.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; moved = false; };
-  addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!moved && Math.hypot(dx, dy) < 6) return;
-    moved = true; map.classList.add('drag');
-    cam.yaw = drag.yaw + dx * .006; cam.pitch = Math.max(.05, Math.min(1.05, drag.pitch + dy * .006)); place();
-  });
-  addEventListener('pointerup', () => { if (!drag) return; drag = null; map.classList.remove('drag'); place(); });
-  map.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(.6, Math.min(1.8, cam.zoom * (e.deltaY < 0 ? 1.1 : .9))); place(); }, { passive: false });
-  $('solarReset').onclick = () => { cam = { ...HOME }; over = false; order = ''; place(); };
-  $('solarSpin').onclick = () => { spin = !spin; $('solarSpin').textContent = spin ? '⏸ Stop' : '▶ Move'; };
-  $('solarBtn').onclick = open;
+  function refreshAll() { refreshers.forEach(f => f()); }
+  async function draw() {
+    const keys = await api.getKeys(); grid.textContent = ''; refreshers.length = 0;
+    for (const k of keys) grid.append(card(k));
+  }
+  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); };
   $('solarClose').onclick = () => $('solar').close();
-  $('solar').onclose = () => clearInterval(timer);
-  $('solarNew').onclick = async () => { $('solar').close(); await $('keys').onclick(); $('newBtn').click(); };
-  // the planet in use shines brighter
-  api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; planets.forEach(paint); });
+  $('solarNew').onclick = async () => { $('solar').close(); $('keys').click(); $('newBtn').click(); };
+  // the AI in use shows as "Asking now"
+  api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; refreshAll(); });
 })();
 </script>
 </body></html>

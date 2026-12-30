@@ -1,0 +1,18 @@
+const page=async x=>{for(let i=0;i<100;i++){const p=x.windows().find(w=>w.url().includes('index.html'));if(p)return p;await new Promise(r=>setTimeout(r,200));}throw new Error('no chat page')};
+const {_electron}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
+(async()=>{const a=await _electron.launch({executablePath:require('electron'),args:['.','--no-sandbox','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'u-'))]});const w=await page(a);const errs=[];w.on('pageerror',e=>errs.push(e.message));w.on('console',m=>m.type()==='error'&&errs.push(m.text()));await w.waitForTimeout(3000);
+await a.evaluate(({safeStorage})=>{safeStorage.isEncryptionAvailable=()=>true;safeStorage.encryptString=v=>Buffer.from(v);safeStorage.decryptString=b=>b.toString();
+ global.fetch=async u=>{if(u.includes('generativelanguage'))return new Response(u.includes('/models?')?JSON.stringify({models:[{name:'models/gemini-3.8-flash'}]}):'{}');if(u.endsWith('/models'))return new Response(JSON.stringify({data:[{id:'openai/gpt-oss-20b:free'}]}));if(u.includes('groq'))return new Response('{"error":{"message":"bad key"}}',{status:401});return new Response('{}');};});
+const card=name=>w.locator('#aiGrid .aicard',{hasText:name});
+const saved=id=>w.evaluate(async i=>(await api.getKeys()).find(k=>k.id===i).saved,id);
+await w.click('#more summary');await w.click('#solarBtn');await w.waitForTimeout(600);
+console.log('cards:',await w.locator('#aiGrid .aicard').count());
+const g=card('Gemini');await g.locator('input').fill('g');await g.getByRole('button',{name:'Test',exact:true}).click();await w.waitForTimeout(800);
+console.log('test only, not saved:',(await g.innerText()).includes('not added yet')&&!(await saved('gemini')));
+await g.getByRole('button',{name:'Save key'}).click();await w.waitForTimeout(600);console.log('save stores key:',await saved('gemini'));
+await g.getByRole('button',{name:'Test',exact:true}).click();await w.waitForTimeout(800);console.log('status Working:',(await g.innerText()).includes('Working'));
+const gr=card('Groq');await gr.getByRole('button',{name:'Save key'}).click();await w.waitForTimeout(300);console.log('empty save refused:',(await gr.innerText()).includes('Paste a key first'));
+await gr.locator('input').fill('bad');await gr.getByRole('button',{name:'Test',exact:true}).click();await w.waitForTimeout(800);console.log('bad key shown, not saved:',(await gr.innerText()).includes('❌')&&!(await saved('groq')));
+await w.locator('#solar').screenshot({path:'/tmp/shots/aimap_cards.png'});
+await w.click('#solarNew');await w.waitForTimeout(800);console.log('find-new opens list:',await w.locator('#dlg').isVisible());
+await w.click('#closeK');await w.click('#more summary');await w.click('#solarBtn');await w.waitForTimeout(300);await w.click('#solarClose');console.log('closed:',!(await w.locator('#solar').isVisible()),'errors',errs);await a.close();})();

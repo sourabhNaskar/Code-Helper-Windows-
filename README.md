@@ -11,7 +11,7 @@ A coding helper app that uses free AI services. It writes and changes files in a
 ## What it does
 - Several free AIs, switching when one reaches its limit
 - Agent team: planner, coder, reviewer, tester and more
-- AI map: a card grid to add, test and see the status of each AI
+- AI map: AIs orbit a ring; click one to test it or add its key
 - Makes EXE and APK files (APK needs Android Studio, installed separately)
 - Built-in FreeLLMAPI engine
 - Tests made web pages and sends errors to the AI to fix (you approve each save)

@@ -91,25 +91,29 @@ textarea:focus{outline:2px solid #ffffff33}
 #menu hr{border-top-color:#3b3f48}
 #menu .grp{color:#9aa0aa}
 ::-webkit-scrollbar-thumb{background:#444a55}
-#solar{width:min(920px,95vw);height:min(680px,92vh);padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
+#solar{width:min(620px,95vw);max-height:92vh;padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
 #solar[open]{display:flex;flex-direction:column}
 .amhead{display:flex;gap:8px;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#4a4e57,#111316);color:#fff}
 .amhead b{flex:1;font-size:15px}
 .amhead .hint{font-size:12px;opacity:.75}
 .amhead button{background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b;border:1px solid #6b7079}
-#aiGrid{flex:1;min-height:0;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
-.aicard{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px #0000000d}
-.ailogo{width:38px;height:38px;border-radius:10px;color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
-.aititle{font-weight:600;font-size:15px}
-.aistat{font-size:13px;font-weight:600}
-.ailim{font-size:12px;color:#71717a;min-height:14px}
-.airow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+#orbit{position:relative;width:360px;height:360px;margin:6px auto 0;flex:none}
+#orbit::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px dashed #a1a1aa;box-sizing:border-box}
+#sun{position:absolute;left:105px;top:105px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f5f7,#8a8f98 45%,#111316);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 10px 30px #0004;text-align:center;font-size:14px}
+.node{position:absolute;width:58px;height:58px;box-sizing:border-box;border-radius:50%;border:3px solid #a1a1aa;color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px #0003;transition:transform .15s}
+.node:hover,.node.sel{transform:scale(1.15)}
+.nlabel{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;color:#18181b;background:#fff;padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 2px #0002;pointer-events:none}
+#aiPanel{background:#fff;border-top:1px solid #e4e4e7;padding:12px 16px;display:flex;flex-direction:column;gap:8px;min-height:170px;flex:none}
+.aihead{display:flex;gap:10px;align-items:center}
+.aihead .ailogo{width:36px;height:36px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.aiinfo1{display:flex;flex-direction:column}
+.aistate{font-size:13px;font-weight:600}
+.ailim{font-size:12px;color:#71717a}
+#aiPanel input{width:100%;box-sizing:border-box}
+.airow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .airow a{font-size:12px}
-.aiinfo{display:none;flex-direction:column;gap:6px;margin-top:4px;border-top:1px solid #e4e4e7;padding-top:8px}
-.aicard.open .aiinfo{display:flex}
-.aiinfo input{width:100%;box-sizing:border-box}
 .aimsg{font-size:12px;color:#52525b;min-height:14px}
-.amnote{margin:0;padding:10px 16px;font-size:12px;color:#52525b;border-top:1px solid #e4e4e7;background:#fff}
+.amnote{margin:0;padding:8px 16px;font-size:12px;color:#52525b;border-top:1px solid #e4e4e7;background:#fff}
 /* narrow pane (side by side): more room for the chat */
 @media (max-width:760px){
 body{font-size:13px}
@@ -643,10 +647,16 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
 @keyframes spinny{50%{transform:rotate(14deg) scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.bot,.eye,.tip,.wave,.zz{animation:none!important}}
 </style>
-<dialog id="solar"><div class="amhead"><b>Your AIs</b><span class="hint">Working AIs are used first. Free AIs have daily limits.</span><button id="solarNew">Find new free AI</button><button id="solarClose">Close</button></div><div id="aiGrid"></div><p class="amnote" id="aiNote">Press Test to check a key. Keys are saved only when you press Save key.</p></dialog>
+<dialog id="solar"><div class="amhead"><b>Your AIs</b><span class="hint">Working AIs are used first. Free AIs have daily limits.</span><button id="solarNew">Find new free AI</button><button id="solarClose">Close</button></div>
+<div id="orbit"><div id="sun">Code<br>Helper</div></div>
+<div id="aiPanel"><p class="aimsg">Click an AI on the ring to test it or add its key.</p></div>
+<p class="amnote">The ring pauses when you hover over it. Keys are saved only when you press Save key.</p></dialog>
 <script>
 (() => {
-  const grid = $('aiGrid'); const results = {}; let busy = ''; const refreshers = [];
+  const orbit = $('orbit'), panel = $('aiPanel');
+  const results = {}; let busy = ''; let nodes = []; let sel = null;
+  let angle = 0, paused = false, raf = 0;
+  const SIZE = 360, R = 130, NODE = 58;
   const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const title = k => k.name.replace(' (no key)', '');
   function status(k) {
@@ -657,52 +667,77 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
     if (k.saved || k.open) return ['Added, not tested', '#52525b'];
     return ['Not added', '#a1a1aa'];
   }
-  function card(k) {
-    const c = el('div', '', 'aicard');
+  function paintStatus() {
+    nodes.forEach(n => { const [t, col] = status(n.k); n.el.style.borderColor = col; n.el.title = title(n.k) + ': ' + t; });
+    const st = $('aiState');
+    if (sel && st) { const [t, col] = status(sel); st.textContent = t; st.style.color = col; }
+  }
+  function place() {
+    const n = nodes.length;
+    nodes.forEach((node, i) => {
+      const a = angle + i * 2 * Math.PI / n;
+      node.el.style.left = (SIZE / 2 + R * Math.cos(a) - NODE / 2) + 'px';
+      node.el.style.top = (SIZE / 2 + R * Math.sin(a) - NODE / 2) + 'px';
+      node.el.style.zIndex = Math.round(100 + 50 * Math.sin(a));
+    });
+  }
+  function tick() { if (!paused) { angle += 0.005; place(); } raf = requestAnimationFrame(tick); }
+  function select(k) {
+    sel = k;
+    nodes.forEach(n => n.el.classList.toggle('sel', n.k === k));
+    panel.textContent = '';
+    const head = el('div', '', 'aihead');
     const logo = el('div', title(k).charAt(0).toUpperCase(), 'ailogo'); logo.style.background = `hsl(${hue(k.id)},50%,38%)`;
-    const st = el('div', '', 'aistat');
-    const info = el('div', '', 'aiinfo');
+    const info = el('div', '', 'aiinfo1');
+    const st = el('span', '', 'aistate'); st.id = 'aiState';
+    info.append(el('b', title(k)), st, el('span', k.limit ? 'About ' + k.limit + ' requests a day' : '', 'ailim'));
+    head.append(logo, info);
     const key = el('input'); key.type = 'password';
     key.placeholder = k.id === 'cloudflare' ? 'AccountID:APIToken' : k.saved ? 'Saved. Paste only to change it.' : 'Paste your free key';
     const msg = el('div', '', 'aimsg');
-    const refresh = () => { const [t, col] = status(k); st.textContent = t; st.style.color = col; toggle.textContent = k.saved || k.open ? 'Change key' : 'Add key'; };
-    const add = button('Save key', async b => {
-      const typed = key.value.trim();
-      if (!k.open && !typed) return void (msg.textContent = 'Paste a key first.');
-      b.disabled = true;
-      try { await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]); k.saved = true; delete results[k.id]; key.value = ''; msg.textContent = 'Added. Press Test to check it.'; }
-      catch (e) { msg.textContent = e.message; }
-      b.disabled = false; refresh(); refreshAll();
-    });
     const test = button('Test', async b => {
       const typed = key.value.trim();
       if (!k.saved && !k.open && !typed) return void (msg.textContent = 'Paste a key first.');
       b.disabled = true; msg.textContent = 'Testing...';
       try { const answer = await api.testKey(k.id, typed); results[k.id] = answer.startsWith('✅'); msg.textContent = answer + (k.saved && !typed ? '' : ' (not added yet)'); }
       catch (e) { msg.textContent = e.message; }
-      b.disabled = false; refresh(); refreshAll();
+      b.disabled = false; paintStatus();
     });
-    const toggle = button(k.saved || k.open ? 'Change key' : 'Add key', () => c.classList.toggle('open'));
-    const link = k.open ? null : el('a', 'Get free key'); if (link) { link.href = k.url; link.target = '_blank'; }
-    info.append(key, add, test, msg);
-    const row = el('div', '', 'airow');
-    row.append(test, toggle);
-    if (!k.open && link) row.append(link);
-    c.append(logo, el('div', title(k), 'aititle'), st, el('div', k.limit ? 'About ' + k.limit + ' requests a day' : '', 'ailim'), row, info);
-    if (!k.saved && !k.open) c.classList.add('open');
-    refresh(); refreshers.push(refresh);
-    return c;
+    const save = button('Save key', async b => {
+      const typed = key.value.trim();
+      if (!k.open && !typed) return void (msg.textContent = 'Paste a key first.');
+      b.disabled = true;
+      try { await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]); k.saved = true; delete results[k.id]; key.value = ''; key.placeholder = 'Saved. Paste only to change it.'; msg.textContent = 'Added. Press Test to check it.'; }
+      catch (e) { msg.textContent = e.message; }
+      b.disabled = false; paintStatus();
+    });
+    const row = el('div', '', 'airow'); row.append(test, save);
+    if (!k.open) { const link = el('a', 'Get free key'); link.href = k.url; link.target = '_blank'; row.append(link); }
+    panel.append(head, key, row, msg);
+    paintStatus();
   }
-  function refreshAll() { refreshers.forEach(f => f()); }
   async function draw() {
-    const keys = await api.getKeys(); grid.textContent = ''; refreshers.length = 0;
-    for (const k of keys) grid.append(card(k));
+    orbit.querySelectorAll('.node').forEach(n => n.remove());
+    nodes = []; sel = null;
+    panel.textContent = ''; panel.append(el('p', 'Click an AI on the ring to test it or add its key.', 'aimsg'));
+    const keys = await api.getKeys();
+    keys.forEach(k => {
+      const node = el('div', title(k).charAt(0).toUpperCase(), 'node');
+      node.style.background = `hsl(${hue(k.id)},50%,38%)`;
+      node.dataset.id = k.id;
+      node.append(el('span', title(k), 'nlabel'));
+      node.onclick = () => select(k);
+      orbit.append(node); nodes.push({ k, el: node });
+    });
+    place(); paintStatus();
   }
-  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); };
+  orbit.onmouseenter = () => { paused = true; };
+  orbit.onmouseleave = () => { paused = false; };
+  $('solar').addEventListener('close', () => cancelAnimationFrame(raf));
+  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); cancelAnimationFrame(raf); tick(); };
   $('solarClose').onclick = () => $('solar').close();
   $('solarNew').onclick = async () => { $('solar').close(); $('keys').click(); $('newBtn').click(); };
-  // the AI in use shows as "Asking now"
-  api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; refreshAll(); });
+  api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; paintStatus(); });
 })();
 </script>
 </body></html>

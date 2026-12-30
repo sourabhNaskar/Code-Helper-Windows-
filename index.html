@@ -90,6 +90,7 @@ textarea:focus{outline:2px solid #ffffff33}
 #menu{background:linear-gradient(180deg,#23262d,#121419);border:1px solid #3b3f48;box-shadow:0 12px 32px #000a}
 #menu hr{border-top-color:#3b3f48}
 #menu .grp{color:#9aa0aa}
+.cyberTool{border:1px solid #3b3f48;border-radius:10px;padding:10px;margin:8px 0;display:grid;gap:6px}.cyberTool .actions{display:flex;gap:6px;flex-wrap:wrap}.cyberTool small{color:#9aa0aa}.cyberTool button{font-size:12px}#cyberOutput{white-space:pre-wrap;overflow:auto;max-height:34vh;background:#0b0d12;color:#e6e8ec;padding:10px;border-radius:8px}
 ::-webkit-scrollbar-thumb{background:#444a55}
 #solar{width:min(400px,95vw);max-height:92vh;padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
 #solar[open]{display:flex;flex-direction:column}
@@ -138,7 +139,7 @@ header button,header select{padding:3px 8px}
 <main>
 <header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span>
 <select id="ai"><option value="auto">Auto choose AI</option></select><button id="liveBtn">👁 Preview</button><button id="keys">Keys</button>
-<details id="more"><summary>More ▾</summary><div id="menu"><div class="grp">Build and AI</div><button id="engine">Free AI</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><div class="grp">Project</div><button id="projSk">Project skill</button><button id="projNotes">Project notes</button><button id="testApp">Test app</button><button id="undo">Undo</button><button id="open">Open folder</button><hr><div class="grp">Tools</div><button id="fixBtn">🛠 Fix my PC</button><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="securitySk">🛡 Claude-Red skills (79)</button><button id="animeBtn">🎬 Make anime</button><button id="check">Self check</button><button id="ideas">New features</button><hr><div class="grp">App</div><button id="upd">Update app</button><button id="sys">System</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
+<details id="more"><summary>More ▾</summary><div id="menu"><div class="grp">Build and AI</div><button id="engine">Free AI</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><div class="grp">Project</div><button id="projSk">Project skill</button><button id="projNotes">Project notes</button><button id="testApp">Test app</button><button id="undo">Undo</button><button id="open">Open folder</button><hr><div class="grp">Tools</div><button id="fixBtn">🛠 Fix my PC</button><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="securitySk">🛡 Claude-Red skills (79)</button><button id="cyberBtn">🧰 Cybersecurity Toolkit (10)</button><button id="animeBtn">🎬 Make anime</button><button id="check">Self check</button><button id="ideas">New features</button><hr><div class="grp">App</div><button id="upd">Update app</button><button id="sys">System</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
 <div id="log"><div class="m s">1. Click Keys and add a free API key.
 2. Choose an empty folder for a new app, or your project folder.
 3. Type what you want. You approve every file change and command.
@@ -159,7 +160,7 @@ Project files are sent to the AI, so never choose a folder with office or person
 <dialog id="skillDlg"><h3>My skills</h3><div id="skList"></div>
 <div style="display:grid;gap:6px;min-width:300px"><input id="skName" placeholder="Name, e.g. My salary style"><input id="skWords" placeholder="Use when message has: salary, gpf (empty = always)"><textarea id="skText" rows="4" placeholder="Rules for the AI"></textarea><div><button id="skAdd" class="go">Save skill</button> <button id="skClose">Close</button> <span id="skMsg"></span></div></div></dialog>
 <dialog id="securityDlg" style="width:min(900px,94vw)"><h3>Claude-Red security skills</h3><p style="opacity:.75">Browse all 79 bundled reference documents. Only approved defensive profiles are eligible for automatic AI assistance. Opening a document does not execute it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="securityFind" type="search" placeholder="Search skill name, category or description" style="flex:1;min-width:220px"><span id="securityCount"></span></div><div style="display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:10px;margin-top:10px;min-height:360px"><div id="securityList" style="max-height:55vh;overflow:auto;display:grid;align-content:start;gap:4px"></div><div><b id="securityTitle">Select a skill</b><pre id="securityContent" style="white-space:pre-wrap;overflow:auto;max-height:52vh;background:#11151b;color:#e6e8ec;padding:12px;border-radius:8px">Choose a skill from the list to read its documentation.</pre></div></div><p><button id="securityClose">Close</button></p></dialog>
-<dialog id="memDlg"><h3>Memory notes</h3><p>One fact per line. These are sent to the AI with every message, so never write passwords or personal ID numbers.</p><textarea id="memText" style="width:100%;height:220px" maxlength="4000"></textarea><p><button id="memSave" class="go">Save</button> <button id="memClose">Close</button></p></dialog>
+<dialog id="cyberDlg" style="width:min(900px,95vw)"><h3>Cybersecurity Toolkit</h3><p style="opacity:.8">Guided tools for authorised defensive testing. Installations and every operation require a separate Windows approval. Active targets are restricted to localhost/private lab IP addresses.</p><label style="display:block;margin:10px 0">Lab target (host, private IP or local HTTP URL)<input id="cyberTarget" placeholder="127.0.0.1 or http://192.168.1.10" style="width:100%;margin-top:5px"></label><label style="display:block;margin:10px 0"><input type="checkbox" id="cyberAuth"> I own this system or have explicit written permission to assess this exact target/project.</label><div id="cyberToolsList" style="max-height:38vh;overflow:auto"></div><b>Activity and command output</b><pre id="cyberOutput">Choose a tool. Commands are generated from the selected tool and scope; arbitrary command input is not accepted.</pre><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cyberCancel">Cancel running task</button><button id="cyberClose">Close</button></div></dialog><dialog id="memDlg"><h3>Memory notes</h3><p>One fact per line. These are sent to the AI with every message, so never write passwords or personal ID numbers.</p><textarea id="memText" style="width:100%;height:220px" maxlength="4000"></textarea><p><button id="memSave" class="go">Save</button> <button id="memClose">Close</button></p></dialog>
 <dialog id="dlg"><h3>API keys</h3><p><button id="freeBtn" class="go">Check free AI</button> <button id="newBtn">Find new free AI</button></p><div id="freeOut"></div><div id="rows"></div><p>Leave a box empty to keep the saved key. Type - to remove it. The number is your estimate of daily requests.</p><button id="saveK" class="go">Save</button> <button id="closeK">Close</button></dialog>
 <script>
 const $ = id => document.getElementById(id);
@@ -578,6 +579,63 @@ $('securitySk').onclick = async () => {
 };
 $('securityFind').oninput = drawSecuritySkills;
 $('securityClose').onclick = () => $('securityDlg').close();
+
+let cyberActiveJob = null, cyberCatalogue = [];
+function cyberLog(text) { const out = $('cyberOutput'); out.textContent = (out.textContent + '\\n' + text).slice(-50000); out.scrollTop = out.scrollHeight; }
+function drawCyberTools() {
+  const box = $('cyberToolsList'); box.textContent = '';
+  for (const tool of cyberCatalogue) {
+    const card = el('div', '', 'cyberTool');
+    card.append(el('b', tool.name + ' · ' + tool.category));
+    card.append(el('div', tool.purpose));
+    card.append(el('small', 'Install method: ' + tool.installer + ' · ' + tool.mode + ' operation'));
+    const actions = el('div', '', 'actions');
+    actions.append(button('Guided install', async b => {
+      b.disabled = true; cyberLog('Requesting installation approval for ' + tool.name + '...');
+      try { const r = await api.cyberInstall(tool.id); if (r.error) cyberLog(r.error); else if (r.cancelled) cyberLog('Installation cancelled.'); else { cyberActiveJob = r.jobId; cyberLog('Approved command: ' + r.command); } }
+      catch (e) { cyberLog(e.message); } finally { b.disabled = false; }
+    }));
+    actions.append(button(tool.mode === 'launch' ? 'Open tool' : tool.mode === 'project' ? 'Scan selected project' : tool.mode === 'scan' ? 'Run scoped check' : 'Run local setup', async b => {
+      b.disabled = true;
+      try {
+        const r = await api.cyberRun(tool.id, $('cyberTarget').value.trim(), $('cyberAuth').checked);
+        if (r.error) cyberLog(r.error);
+        else if (r.cancelled) cyberLog('Operation cancelled.');
+        else { cyberActiveJob = r.jobId; cyberLog('Approved command: ' + r.command); }
+      } catch (e) { cyberLog(e.message); } finally { b.disabled = false; }
+    }));
+    card.append(actions); box.append(card);
+  }
+}
+$('cyberBtn').onclick = async () => {
+  $('cyberOutput').textContent = 'Loading available tools...';
+  $('cyberDlg').showModal();
+  try { cyberCatalogue = await api.cyberList(); drawCyberTools(); $('cyberOutput').textContent = 'Ready. Install or run a tool. Every action needs fresh approval.'; }
+  catch (e) { $('cyberOutput').textContent = e.message; }
+};
+api.onCyberEvent(event => {
+  if (event.jobId) cyberActiveJob = event.jobId;
+  if (event.type === 'stdout' || event.type === 'stderr') cyberLog(event.text);
+  else if (event.type === 'start') cyberLog(event.text);
+  else if (event.type === 'done') {
+    cyberLog('Finished with exit code ' + event.code + (event.cancelled ? ' (cancelled)' : '') + (event.reportPath ? '\\nReport saved: ' + event.reportPath : ''));
+    const explain = button('Explain this report with AI', async b => {
+      b.disabled = true;
+      const report = await api.cyberGetReport(event.jobId);
+      $('cyberDlg').close();
+      $('text').value = 'Explain this authorised security assessment report in simple language. Separate confirmed findings from warnings, explain severity and impact, and give safe remediation steps. Do not suggest testing outside my authorised scope.\\n\\n' + String(report).slice(0, 18000);
+      send();
+    });
+    $('cyberToolsList').prepend(explain);
+  }
+});
+$('cyberCancel').onclick = async () => {
+  if (!cyberActiveJob) return cyberLog('No running task is selected.');
+  const stopped = await api.cyberCancel(cyberActiveJob);
+  cyberLog(stopped ? 'Cancellation requested.' : 'The task is no longer running.');
+};
+$('cyberClose').onclick = () => $('cyberDlg').close();
+
 
 let skills = [];
 function drawSkills() {

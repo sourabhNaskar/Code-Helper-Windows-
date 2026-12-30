@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Menu, net, session } = require('electron');
 const fs = require('fs'), path = require('path');
+const { spawn } = require('node:child_process');
+const CyberTools = require('./cybersecurity-tools');
 const C = require('./core');
 const Skills = require('./skills');
 const SecuritySkills = require('./security-skills');
@@ -420,7 +422,91 @@ const skillFile = () => path.join(app.getPath('userData'), 'skills.json');
 function mySkills() { try { return Skills.clean(JSON.parse(fs.readFileSync(skillFile(), 'utf8'))); } catch { return []; } }
 ipcMain.handle('getSkills', () => mySkills());
 ipcMain.handle('getSecuritySkills', () => SecuritySkills.list());
+
 ipcMain.handle('getSecuritySkill', (_, name) => SecuritySkills.get(name));
+
+// Cybersecurity Toolkit: every install and assessment is separately authorised.
+const cyberJobs = new Map();
+const cyberReports = new Map();
+function startCyberProcess(command, cwd, label) {
+  const targetTab = T.cur();
+  const emit = data => targetTab.send('cyberEvent', data);
+  const id = require('node:crypto').randomUUID();
+  const child = spawn(command.exe, command.args, { cwd: cwd || app.getPath('userData'), windowsHide: true, shell: false });
+  const chunks = [];
+  let size = 0;
+  const addOutput = (type, chunk) => {
+    const value = String(chunk).slice(0, 12000);
+    if (size < 500000) { chunks.push(value); size += value.length; }
+    emit({ jobId: id, type, text: value });
+  };
+  const job = { child, label, cancelled: false, tab: targetTab };
+  cyberJobs.set(id, job);
+  child.stdout.on('data', d => addOutput('stdout', d));
+  child.stderr.on('data', d => addOutput('stderr', d));
+  child.on('error', e => {
+    const report = 'Could not start ' + label + ': ' + e.message;
+    cyberReports.set(id, report);
+    cyberJobs.delete(id);
+    emit({ jobId: id, type: 'done', code: -1, report, error: e.message });
+  });
+  child.on('close', code => {
+    if (!cyberJobs.has(id)) return;
+    const report = 'Tool: ' + label + '\nExit code: ' + code + '\n\n' + chunks.join('');
+    const dir = path.join(app.getPath('userData'), 'security-reports');
+    try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, id + '.txt'), report, 'utf8'); } catch {}
+    cyberReports.set(id, report);
+    cyberJobs.delete(id);
+    emit({ jobId: id, type: 'done', code, report, reportPath: path.join(dir, id + '.txt'), cancelled: job.cancelled });
+  });
+  emit({ jobId: id, type: 'start', text: label + ' started.' });
+  return id;
+}
+ipcMain.handle('cyberList', () => CyberTools.list());
+ipcMain.handle('cyberInstall', async (_, toolId) => {
+  if ([...cyberJobs.values()].some(j => j.tab === T.cur())) return { error: 'A cybersecurity task is already running in this tab. Cancel or wait for it first.' };
+  let command;
+  try { command = CyberTools.installFor(String(toolId || '')); } catch (e) { return { error: e.message }; }
+  const tool = CyberTools.TOOLS.find(x => x.id === toolId);
+  const preview = CyberTools.displayCommand(command);
+  const ok = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Cancel', 'Approve installation'], defaultId: 0, cancelId: 0,
+    title: 'Approve security tool installation?',
+    message: 'Install ' + tool.name + ' on this Windows PC?',
+    detail: 'Command preview:\n' + preview + '\n\nThis downloads and installs third-party software. Review the publisher/package ID before approving. Administrator permission may be requested by Windows.'
+  });
+  if (ok.response !== 1) return { cancelled: true };
+  return { jobId: startCyberProcess(command, app.getPath('userData'), 'Install ' + tool.name), command: preview };
+});
+ipcMain.handle('cyberRun', async (_, toolId, target, authorised) => {
+  if ([...cyberJobs.values()].some(j => j.tab === T.cur())) return { error: 'A cybersecurity task is already running in this tab. Cancel or wait for it first.' };
+  if (authorised !== true) return { error: 'Confirm that you own this system or have explicit written permission to test it.' };
+  const tool = CyberTools.TOOLS.find(x => x.id === toolId);
+  if (!tool) return { error: 'Unknown security tool.' };
+  const folder = T.cur().folder;
+  if (tool.mode === 'project' && (!folder || !fs.existsSync(folder))) return { error: 'Choose an existing project folder first.' };
+  let command;
+  try { command = CyberTools.commandFor(toolId, folder, target); } catch (e) { return { error: e.message }; }
+  const preview = CyberTools.displayCommand(command);
+  const scope = tool.mode === 'project' ? 'Selected local project folder:\n' + folder :
+    tool.mode === 'scan' ? 'Authorised lab target:\n' + target : 'Local application action.';
+  const ok = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Cancel', 'Approve and run'], defaultId: 0, cancelId: 0,
+    title: 'Approve ' + tool.name + ' operation?',
+    message: 'Confirm the target and command before execution.',
+    detail: scope + '\n\nCommand preview:\n' + preview + '\n\nOnly continue if you own this target or have explicit written permission. This approval applies to this operation only.'
+  });
+  if (ok.response !== 1) return { cancelled: true };
+  return { jobId: startCyberProcess(command, tool.mode === 'project' ? folder : app.getPath('userData'), tool.name), command: preview };
+});
+ipcMain.handle('cyberCancel', (_, id) => {
+  const job = cyberJobs.get(String(id || ''));
+  if (!job) return false;
+  job.cancelled = true;
+  try { if (job.child.pid) spawn('taskkill.exe', ['/PID', String(job.child.pid), '/T', '/F'], { windowsHide: true, shell: false }); job.child.kill(); return true; } catch { return false; }
+});
+ipcMain.handle('cyberGetReport', (_, id) => cyberReports.get(String(id || '')) || 'Report is not available in this app session.');
+
 ipcMain.handle('saveSkills', (_, list) => { const l = Skills.clean(list); fs.writeFileSync(skillFile(), JSON.stringify(l)); return l; });
 const NOTES_FILE = 'PROJECT_NOTES.md';
 const NOTES_TEMPLATE = '# Project notes\n\n## Goal\n\n(write what this app should do)\n\n## Decisions\n\n## Log\n';

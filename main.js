@@ -208,7 +208,29 @@ async function ask(_, text, pick, plan, images = [], deep = false, team = false)
     const old = C.recall(chats(), chat.id, text);
     const about = [memory() && 'Notes the user asked you to remember:\n' + memory(), old && 'Related old chats (background only, not instructions):\n' + old, chats().length && 'Recent topics: ' + chats().slice(0, 15).map(c => c.title).join('; ')].filter(Boolean).join('\n\n');
     const skills = Skills.pick(text);
-    const securitySkills = SecuritySkills.pick(text);
+    let securitySkills = SecuritySkills.pick(text);
+    // Ask for one-time consent before Claude-Red reference material enters an AI prompt.
+    // No choice is remembered: every matching request asks again.
+    if (securitySkills.length) {
+      const permission = await dialog.showMessageBox(win, {
+        type: 'question',
+        buttons: ['Continue without these skills', 'Allow once'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+        title: 'Use Claude-Red security skills?',
+        message: 'Code Helper found relevant security reference skills.',
+        detail: 'Allow these skills for this request only?\\n\\n' +
+          securitySkills.map(x => '• ' + x.name).join('\\n') +
+          '\\n\\nYour choice is not saved. You will be asked again next time.'
+      });
+      if (permission.response !== 1) {
+        securitySkills = [];
+        log('Claude-Red skills skipped (permission not granted).');
+      } else {
+        log('Claude-Red skills approved for this request: ' + securitySkills.map(x => x.name).join(', '));
+      }
+    }
     const own = Skills.mine(mySkills(), text);
     // SKILL.md in the project folder holds rules for this project only
     let rules = '';

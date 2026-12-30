@@ -53,3 +53,21 @@ destructive activity and data exfiltration are excluded from the assistant
 profile instructions.
 
 All 79 upstream `SKILL.md` documents are bundled under `security-skills/library/`, grouped by category. The renderer can retrieve the full text of an individual skill through `getSecuritySkill(name)`; the catalogue is available through `getSecuritySkills()`. The documents are reference material and are not automatically executed or injected wholesale into agent prompts.
+
+
+## Cybersecurity Toolkit
+
+The Cybersecurity Toolkit adds a guided catalogue of ten defensive security tools:
+Nmap, OWASP ZAP, Burp Suite Community, Wireshark, Semgrep, Gitleaks, Trivy,
+MobSF, Nuclei and SQLmap. Use **More → Tools → Cybersecurity Toolkit**.
+
+- Tool installation is guided and each installation requires a separate native Windows approval.
+- Each assessment requires a fresh authorisation checkbox and a second native approval showing the exact command and scope.
+- Automated network checks are limited to localhost and private/link-local IP addresses; public targets are rejected.
+- Project scanners operate only on the folder currently selected in Code Helper.
+- Commands are assembled from a fixed allowlist and launched without a shell. Arbitrary command text is not accepted.
+- Running jobs can be cancelled. Output is saved under the app's user-data folder in `security-reports`; the user can send a report to the configured AI for explanation.
+- Burp Suite and Wireshark are opened for manual use. SQLmap is listed for controlled learning but automated SQLmap execution is disabled. MobSF setup pulls its official Docker image after Docker Desktop is installed; APK analysis still requires the local MobSF service workflow.
+- Tool package IDs and availability depend on the Windows package source and local environment. Review the package and publisher in the approval dialog. Some tools may require a restart or manual setup after installation.
+
+This toolkit is for systems and projects the user owns or has explicit written permission to assess. It is not an autonomous attack framework.

@@ -35,3 +35,21 @@ PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).
 
 ## Credits
 The built-in engine is [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) by Tashfeen Ahmed, MIT licence (see `engine/LICENSE_FreeLLMAPI.txt`).
+
+
+## Claude-Red security reference integration
+
+This branch adds the MIT-licensed Claude-Red v0.3.0 catalogue from
+https://github.com/SnailSploit/claude-red (79 entries across 23 categories).
+The upstream catalogue and its MIT license are retained in `security-skills/`.
+
+Code Helper selects a small set of defensive reference profiles for relevant
+security questions. The current integration deliberately does not load or
+execute the upstream offensive playbooks. Active testing must be limited to
+systems the user owns or has explicit written permission to assess; commands
+remain subject to Code Helper's existing approval flow. Credential theft,
+phishing deployment, persistence, stealth/evasion, malware, keylogging,
+destructive activity and data exfiltration are excluded from the assistant
+profile instructions.
+
+All 79 upstream `SKILL.md` documents are bundled under `security-skills/library/`, grouped by category. The renderer can retrieve the full text of an individual skill through `getSecuritySkill(name)`; the catalogue is available through `getSecuritySkills()`. The documents are reference material and are not automatically executed or injected wholesale into agent prompts.

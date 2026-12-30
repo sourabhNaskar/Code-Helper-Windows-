@@ -138,7 +138,7 @@ header button,header select{padding:3px 8px}
 <main>
 <header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span>
 <select id="ai"><option value="auto">Auto choose AI</option></select><button id="liveBtn">👁 Preview</button><button id="keys">Keys</button>
-<details id="more"><summary>More ▾</summary><div id="menu"><div class="grp">Build and AI</div><button id="engine">Free AI</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><div class="grp">Project</div><button id="projSk">Project skill</button><button id="projNotes">Project notes</button><button id="testApp">Test app</button><button id="undo">Undo</button><button id="open">Open folder</button><hr><div class="grp">Tools</div><button id="fixBtn">🛠 Fix my PC</button><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="animeBtn">🎬 Make anime</button><button id="check">Self check</button><button id="ideas">New features</button><hr><div class="grp">App</div><button id="upd">Update app</button><button id="sys">System</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
+<details id="more"><summary>More ▾</summary><div id="menu"><div class="grp">Build and AI</div><button id="engine">Free AI</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><div class="grp">Project</div><button id="projSk">Project skill</button><button id="projNotes">Project notes</button><button id="testApp">Test app</button><button id="undo">Undo</button><button id="open">Open folder</button><hr><div class="grp">Tools</div><button id="fixBtn">🛠 Fix my PC</button><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="securitySk">🛡 Claude-Red skills (79)</button><button id="animeBtn">🎬 Make anime</button><button id="check">Self check</button><button id="ideas">New features</button><hr><div class="grp">App</div><button id="upd">Update app</button><button id="sys">System</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
 <div id="log"><div class="m s">1. Click Keys and add a free API key.
 2. Choose an empty folder for a new app, or your project folder.
 3. Type what you want. You approve every file change and command.
@@ -158,6 +158,7 @@ Project files are sent to the AI, so never choose a folder with office or person
 <dialog id="limits"><h3>AI limits today</h3><div id="limitRows" style="display:grid;gap:4px;min-width:280px"></div><p style="opacity:.7">Counts only requests made by this app. Limits are estimates you can change in Keys.</p><button id="limitClose">Close</button></dialog>
 <dialog id="skillDlg"><h3>My skills</h3><div id="skList"></div>
 <div style="display:grid;gap:6px;min-width:300px"><input id="skName" placeholder="Name, e.g. My salary style"><input id="skWords" placeholder="Use when message has: salary, gpf (empty = always)"><textarea id="skText" rows="4" placeholder="Rules for the AI"></textarea><div><button id="skAdd" class="go">Save skill</button> <button id="skClose">Close</button> <span id="skMsg"></span></div></div></dialog>
+<dialog id="securityDlg" style="width:min(900px,94vw)"><h3>Claude-Red security skills</h3><p style="opacity:.75">Browse all 79 bundled reference documents. Only approved defensive profiles are eligible for automatic AI assistance. Opening a document does not execute it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="securityFind" type="search" placeholder="Search skill name, category or description" style="flex:1;min-width:220px"><span id="securityCount"></span></div><div style="display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:10px;margin-top:10px;min-height:360px"><div id="securityList" style="max-height:55vh;overflow:auto;display:grid;align-content:start;gap:4px"></div><div><b id="securityTitle">Select a skill</b><pre id="securityContent" style="white-space:pre-wrap;overflow:auto;max-height:52vh;background:#11151b;color:#e6e8ec;padding:12px;border-radius:8px">Choose a skill from the list to read its documentation.</pre></div></div><p><button id="securityClose">Close</button></p></dialog>
 <dialog id="memDlg"><h3>Memory notes</h3><p>One fact per line. These are sent to the AI with every message, so never write passwords or personal ID numbers.</p><textarea id="memText" style="width:100%;height:220px" maxlength="4000"></textarea><p><button id="memSave" class="go">Save</button> <button id="memClose">Close</button></p></dialog>
 <dialog id="dlg"><h3>API keys</h3><p><button id="freeBtn" class="go">Check free AI</button> <button id="newBtn">Find new free AI</button></p><div id="freeOut"></div><div id="rows"></div><p>Leave a box empty to keep the saved key. Type - to remove it. The number is your estimate of daily requests.</p><button id="saveK" class="go">Save</button> <button id="closeK">Close</button></dialog>
 <script>
@@ -543,6 +544,41 @@ $('limitBtn').onclick = async () => {
   $('limits').showModal();
 };
 $('limitClose').onclick = () => $('limits').close();
+let securityCatalogue = [], securitySelected = '';
+function drawSecuritySkills() {
+  const box = $('securityList'), q = $('securityFind').value.trim().toLowerCase();
+  box.textContent = '';
+  const filtered = securityCatalogue.filter(s => [s.name,s.category,s.description].join(' ').toLowerCase().includes(q));
+  $('securityCount').textContent = filtered.length + ' / ' + securityCatalogue.length + ' skills';
+  for (const s of filtered) {
+    const b = el('button', s.name + (s.enabled ? ' • defensive profile' : ''));
+    b.style.textAlign = 'left'; b.style.whiteSpace = 'normal';
+    b.onclick = async () => {
+      securitySelected = s.name;
+      $('securityTitle').textContent = s.name + ' — ' + s.category;
+      $('securityContent').textContent = 'Loading document...';
+      const r = await api.getSecuritySkill(s.name);
+      $('securityContent').textContent = r.content || r.error || 'Could not load this skill.';
+    };
+    box.append(b);
+  }
+  if (!filtered.length) box.append(el('p', 'No matching skills.'));
+}
+$('securitySk').onclick = async () => {
+  $('securityFind').value = ''; $('securityList').textContent = '';
+  $('securityTitle').textContent = 'Select a skill';
+  $('securityContent').textContent = 'Loading the 79 bundled skill entries...';
+  $('securityDlg').showModal();
+  try {
+    securityCatalogue = await api.getSecuritySkills();
+    drawSecuritySkills();
+    if (securityCatalogue.length !== 79) $('securityContent').textContent = 'Catalogue loaded: ' + securityCatalogue.length + ' entries. The expected upstream catalogue contains 79.';
+    else $('securityContent').textContent = 'All 79 catalogue entries loaded. Search or select a skill to read its full document.';
+  } catch (e) { $('securityContent').textContent = 'Could not load catalogue: ' + e.message; }
+};
+$('securityFind').oninput = drawSecuritySkills;
+$('securityClose').onclick = () => $('securityDlg').close();
+
 let skills = [];
 function drawSkills() {
   const box = $('skList'); box.textContent = '';
@@ -764,4 +800,21 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
   api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; paintStatus(); });
 })();
 </script>
+<style id="ui-refresh">/* UI refresh: consistent premium dark workspace */
+:root{color-scheme:dark;--bg:#0b0f15;--panel:#141b25;--panel2:#1b2634;--line:#2b394b;--ink:#e8eef7;--muted:#9aaabd;--accent:#8ab4ff;--good:#39c99a}
+html,body{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}body{display:flex;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}#rain{display:none!important}
+aside{width:244px;min-width:205px;flex:0 0 244px;padding:18px 13px;gap:9px;background:#0e141d;border-right:1px solid var(--line)}aside:before{content:"CODE HELPER";display:block;padding:2px 10px 16px;font-size:12px;font-weight:800;letter-spacing:.17em;color:#edf3fc}aside #newC,aside #find{width:100%;min-height:40px}aside #list{display:flex!important;flex-direction:column;gap:5px;min-height:0}aside #list .row{display:flex;gap:4px}aside #list .row>button:first-child{flex:1;text-align:left;white-space:normal}aside #list button{background:transparent;border-color:transparent;color:#c4cfdd}aside #list button:hover{background:#1b2736;border-color:#2c3d53}
+main{height:100%;min-height:0;min-width:0;background:linear-gradient(145deg,#111822,#0b1017 75%)}
+header{position:relative;z-index:20;min-height:60px;flex-wrap:nowrap;gap:8px;padding:9px 15px;background:#111923;border:0;border-bottom:1px solid var(--line);box-shadow:0 5px 18px #0003}header:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--good);box-shadow:0 0 12px #39c99a88}header button,header select{min-height:35px;padding:7px 11px;background:#1b2634;border:1px solid #34465d;border-radius:9px;color:#e0e9f5;font-size:12px;box-shadow:none}header button:hover,header select:hover{background:#26364a;border-color:#506987}header button.go{background:#dce9ff;color:#101a29;border-color:#b8d0fa;font-weight:700}header button.go:hover{background:#fff}header #path{min-width:70px;max-width:clamp(90px,22vw,340px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9eafc3;font-size:12px}header #ai{max-width:185px;min-width:115px}
+#more summary{min-height:35px;padding:7px 11px;border:1px solid #34465d;border-radius:9px;background:#1b2634;color:#e0e9f5;font-size:12px}#menu{width:260px;max-height:72vh;padding:9px;background:#151f2b;border:1px solid #35465c;border-radius:13px;box-shadow:0 18px 50px #000a}#menu button{padding:9px 11px;border-radius:8px;color:#dce6f3}#menu button:hover{background:#26364a}#menu .grp{padding:10px 11px 4px;color:#8498b1;font-size:10px;font-weight:700;letter-spacing:.13em}#menu hr{border-color:#2d3c4f}#menu label{padding:7px 11px;color:#c4cfdd}
+#log{flex:1;min-height:0;overflow:auto;padding:26px max(18px,calc((100% - 900px)/2));scroll-behavior:smooth}.m{max-width:900px;margin:0 auto 13px;padding:14px 17px;border:1px solid #2a394b;border-radius:14px;background:#151e29;color:#e3ebf6;line-height:1.65;box-shadow:0 3px 12px #0002}.m.me{margin-left:auto;margin-right:0;max-width:min(78%,760px);background:#1b2d47;border-color:#345273;color:#f0f5ff}.m.s{max-width:900px;margin:0 auto 16px;padding:13px 15px;border:1px solid #29394d;border-radius:11px;background:#111a25;color:#aabbd0;font-size:12px}
+#docs{padding:0 max(18px,calc((100% - 900px)/2)) 4px!important}#shots{padding:5px max(18px,calc((100% - 900px)/2))!important}#shots img{height:54px;border:1px solid #3b4d65}.sugg{padding:7px max(18px,calc((100% - 900px)/2));background:transparent}.sugg button{background:#192638;border-color:#354c68;color:#d2e1f6}.sugg button:hover{background:#273a53}.sugg .tip{color:#91a4bc}
+footer{flex:0 0 auto;align-items:flex-end;gap:9px;padding:12px max(18px,calc((100% - 940px)/2)) 16px;background:#0e141d;border-top:1px solid #263345}footer>button{height:48px;min-width:44px;border-radius:12px;background:#1a2635;border-color:#34465d;color:#e0e9f5}footer>button.go{min-width:86px;background:#dce9ff;color:#101a29;border-color:#b8d0fa;font-weight:750}footer textarea{height:54px;min-height:54px;max-height:180px;resize:vertical;flex:1;padding:13px 16px;border-radius:13px;background:#151f2b;border:1px solid #3a4b61;color:#eef3fa;line-height:1.5}
+button,select,input,textarea{font-family:inherit;transition:background .15s ease,border-color .15s ease}button{border-radius:9px}button:disabled{cursor:wait;opacity:.55}input,select,textarea{background:#151f2b;color:var(--ink);border:1px solid #35465b;border-radius:9px}::placeholder{color:#788ba3}a{color:#9bc3ff}textarea:focus,input:focus,select:focus{outline:2px solid #8ab4ff66;outline-offset:1px;border-color:#8ab4ff}
+dialog:not(#solar){width:min(720px,calc(100vw - 32px));max-height:88vh;overflow:auto;padding:22px;background:#151e29;color:#e8eef7;border:1px solid #3a4b61;border-radius:17px;box-shadow:0 24px 90px #000b}dialog::backdrop{background:#03060bc9;backdrop-filter:blur(4px)}dialog h3{margin:0 0 12px;font-size:19px}dialog p{color:#adbbcd;line-height:1.55}dialog button{min-height:35px;padding:8px 12px;background:#202e40;border-color:#40536c;color:#e5edf8}dialog button.go{background:#dce9ff;color:#101a29;border-color:#b8d0fa}dialog input,dialog textarea,dialog select{padding:10px 12px}
+#securityDlg{width:min(1040px,calc(100vw - 32px))!important}#securityList button{text-align:left;white-space:normal;padding:9px 11px;background:#1b2939;border:1px solid #30445d;border-radius:9px;color:#dce8f7}#securityList button:hover{background:#293c54;border-color:#54749b}#securityContent{background:#0c131c!important;color:#dce7f5!important;border:1px solid #2c3d52;line-height:1.6}#securityTitle{display:block;margin-bottom:8px;color:#f1f5fb}#securityCount{align-self:center;color:#91a4bc;font-size:12px}#rows .k{align-items:center;margin:7px 0}#rows .k input:first-child{min-width:0;flex:1}#rows .k input[type=number]{width:88px}#rows .res,#freeOut{color:#b2c1d3;font-size:12px;line-height:1.5}details pre{background:#0c131c;color:#dce7f5;border:1px solid #2b3b50}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:900px){aside{width:210px;min-width:185px;flex-basis:210px;padding:14px 10px}header{gap:5px;padding:8px}header #path{max-width:145px}header #ai{max-width:145px;min-width:95px}#log{padding:18px 15px}}
+@media(max-width:680px){aside{display:none}header{min-height:54px;overflow:visible}header:before{display:none}header #path{display:none}header #ai{flex:1;min-width:0;max-width:none}header button,header select{padding:6px 8px}#log{padding:14px 11px}.m.me{max-width:92%}footer{gap:6px;padding:9px 9px 12px}footer textarea{min-height:48px;height:48px;padding:10px}footer>button{min-width:38px;height:44px;padding:6px}footer>button.go{min-width:60px}#securityDlg>div[style*="grid-template-columns"]{grid-template-columns:1fr!important}#securityList{max-height:180px!important}#securityContent{max-height:42vh!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}</style>
 </body></html>

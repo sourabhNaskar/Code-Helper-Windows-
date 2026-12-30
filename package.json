@@ -1,7 +1,7 @@
 {
   "name": "code-helper",
   "productName": "Code Helper",
-  "version": "11.12.0",
+  "version": "11.13.0",
   "description": "AI coding helper using free APIs",
   "author": "Code Helper",
   "main": "boot.js",

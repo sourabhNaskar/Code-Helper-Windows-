@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Finance</title>
+<style>
+body{font-family:'Segoe UI',system-ui,sans-serif;margin:0;background:#f4f4f5;color:#18181b}
+header{background:linear-gradient(180deg,#4a4e57,#111316);color:#fff;padding:12px 16px;font-weight:600}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding:16px}
+section{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:14px}
+h2{font-size:16px;margin:0 0 8px}
+label{display:block;font-size:13px;color:#52525b;margin:6px 0 2px}
+input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d4d4d8;border-radius:8px;font-size:14px}
+button{margin-top:10px;padding:7px 14px;border:1px solid #000;border-radius:8px;background:linear-gradient(180deg,#eef0f3,#b9bec7);font-weight:600;cursor:pointer}
+.out{margin-top:10px;font-size:15px;font-weight:600}
+.note{font-size:12px;color:#71717a;padding:0 16px 16px}
+</style></head><body>
+<header>Finance calculators (work offline, on this PC only)</header>
+<main>
+<section><h2>SIP (monthly investment)</h2>
+<label>Monthly amount (Rs)</label><input id="sipP" value="5000">
+<label>Expected yearly return (%)</label><input id="sipR" value="12">
+<label>Years</label><input id="sipY" value="10">
+<button id="sipGo">Calculate</button><div class="out" id="sipO"></div></section>
+
+<section><h2>Loan EMI</h2>
+<label>Loan amount (Rs)</label><input id="emiP" value="500000">
+<label>Yearly interest (%)</label><input id="emiR" value="9">
+<label>Months</label><input id="emiN" value="60">
+<button id="emiGo">Calculate</button><div class="out" id="emiO"></div></section>
+
+<section><h2>Compound interest</h2>
+<label>Amount (Rs)</label><input id="ciP" value="100000">
+<label>Yearly interest (%)</label><input id="ciR" value="7">
+<label>Years</label><input id="ciY" value="5">
+<button id="ciGo">Calculate</button><div class="out" id="ciO"></div></section>
+
+<section><h2>Profit or loss</h2>
+<label>Buy price per unit (Rs)</label><input id="plB" value="100">
+<label>Sell price per unit (Rs)</label><input id="plS" value="120">
+<label>Units</label><input id="plQ" value="50">
+<button id="plGo">Calculate</button><div class="out" id="plO"></div></section>
+</main>
+<p class="note">These are estimates to learn from, not financial advice. Returns are not guaranteed.</p>
+<script>
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const rs = v => 'Rs ' + Math.round(v).toLocaleString('en-IN');
+$('sipGo').onclick = () => {
+  const p = num('sipP'), r = num('sipR') / 1200, n = num('sipY') * 12;
+  const fv = r ? p * ((Math.pow(1 + r, n) - 1) / r) * (1 + r) : p * n;
+  $('sipO').textContent = 'Total invested ' + rs(p * n) + ', value after ' + num('sipY') + ' years about ' + rs(fv);
+};
+$('emiGo').onclick = () => {
+  const P = num('emiP'), r = num('emiR') / 1200, n = num('emiN');
+  const emi = r ? P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : P / n;
+  $('emiO').textContent = 'Monthly EMI about ' + rs(emi) + ', total paid ' + rs(emi * n) + ', interest ' + rs(emi * n - P);
+};
+$('ciGo').onclick = () => {
+  const P = num('ciP'), r = num('ciR') / 100, y = num('ciY');
+  const a = P * Math.pow(1 + r, y);
+  $('ciO').textContent = 'Value after ' + y + ' years about ' + rs(a) + ' (gain ' + rs(a - P) + ')';
+};
+$('plGo').onclick = () => {
+  const b = num('plB'), s = num('plS'), q = num('plQ');
+  const diff = (s - b) * q, pct = b ? (s - b) / b * 100 : 0;
+  $('plO').textContent = (diff >= 0 ? 'Profit ' : 'Loss ') + rs(Math.abs(diff)) + ' (' + pct.toFixed(2) + '%)';
+};
+</script>
+</body></html>

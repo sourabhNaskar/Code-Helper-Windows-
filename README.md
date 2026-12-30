@@ -24,6 +24,7 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - Project notes: PROJECT_NOTES.md in each project keeps goal and save history
 - Menu groups and shorter top-bar labels
 - Whole app metallic black, compact top bar, spelling and word suggestions
+- Finance window: SIP, EMI, compound interest and profit or loss calculators, offline
 - Optional character voices from Voicebox (github.com/jamiepine/voicebox), saved into the video
 
 PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).

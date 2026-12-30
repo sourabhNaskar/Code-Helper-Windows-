@@ -6,6 +6,7 @@ const Agents = require('./agents');
 const checkApp = require('./appcheck');
 const Docs = require('./docs');
 const Preview = require('./preview');
+const Finance = require('./finance');
 const update = require('./update');
 const Anime = require('./anime');
 const Director = require('./director');
@@ -443,6 +444,7 @@ ipcMain.handle('saveDoc', (_, name) => {
   try { return Docs.save(doc, edit.ops).message; } catch (e) { return 'Could not save: ' + e.message; }
 });
 ipcMain.handle('preview', () => Preview.open(T.cur().folder, win));
+ipcMain.handle('finance', () => Finance.open(win));
 ipcMain.handle('direct', async (_, want) => {
   const tab = T.cur(), folder = tab.folder;
   if (!folder) return 'Choose an empty folder first.';

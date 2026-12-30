@@ -6,9 +6,40 @@
   "author": "Code Helper",
   "main": "boot.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check-syntax.js",
+    "dist": "electron-builder --win portable --x64"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "local.codehelper",
+    "productName": "Code Helper",
+    "asar": true,
+    "files": [
+      "**/*",
+      "!test/**",
+      "!scripts/**",
+      "!.github/**",
+      "!*.zip",
+      "!settings.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "dist"
+    }
   }
 }

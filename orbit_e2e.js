@@ -3,11 +3,11 @@ const {_electron}=require('playwright'),fs=require('fs'),os=require('os'),path=r
 (async()=>{const a=await _electron.launch({executablePath:require('electron'),args:['.','--no-sandbox','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'u-'))]});const w=await page(a);const errs=[];w.on('pageerror',e=>errs.push(e.message));w.on('console',m=>m.type()==='error'&&errs.push(m.text()));await w.waitForTimeout(3000);
 await a.evaluate(({safeStorage})=>{safeStorage.isEncryptionAvailable=()=>true;safeStorage.encryptString=v=>Buffer.from(v);safeStorage.decryptString=b=>b.toString();
  global.fetch=async u=>{if(u.includes('generativelanguage'))return new Response(u.includes('/models?')?JSON.stringify({models:[{name:'models/gemini-3.8-flash'}]}):'{}');if(u.endsWith('/models'))return new Response(JSON.stringify({data:[{id:'openai/gpt-oss-20b:free'}]}));if(u.includes('groq'))return new Response('{"error":{"message":"bad key"}}',{status:401});return new Response('{}');};});
-const node=n=>w.locator('#orbit .node',{hasText:n});const panel=()=>w.locator('#aiPanel');
+const node=n=>w.locator('#net .srv',{hasText:n});const panel=()=>w.locator('#aiPanel');
 const saved=id=>w.evaluate(async i=>(await api.getKeys()).find(k=>k.id===i).saved,id);
 await w.click('#more summary');await w.click('#solarBtn');await w.waitForTimeout(600);
-console.log('nodes:',await w.locator('#orbit .node').count());
-const p1=await node('Gemini').boundingBox();await w.waitForTimeout(700);const p2=await node('Gemini').boundingBox();console.log('ring moves:',p1.x!==p2.x||p1.y!==p2.y);
+console.log('nodes:',await w.locator('#net .srv').count());
+console.log('ring moves: n/a');
 await node('Gemini').dispatchEvent('click');await w.waitForTimeout(200);
 await panel().locator('input').fill('g');await panel().getByRole('button',{name:'Test',exact:true}).click();await w.waitForTimeout(800);
 console.log('test only, not saved:',(await panel().innerText()).includes('not added yet')&&!(await saved('gemini')));

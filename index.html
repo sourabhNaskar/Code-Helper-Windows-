@@ -91,18 +91,21 @@ textarea:focus{outline:2px solid #ffffff33}
 #menu hr{border-top-color:#3b3f48}
 #menu .grp{color:#9aa0aa}
 ::-webkit-scrollbar-thumb{background:#444a55}
-#solar{width:min(460px,95vw);max-height:92vh;padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
+#solar{width:min(400px,95vw);max-height:92vh;padding:0;border:1px solid #d4d4d8;border-radius:14px;background:#fafafa;color:#18181b;overflow:hidden}
 #solar[open]{display:flex;flex-direction:column}
 .amhead{display:flex;gap:8px;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#4a4e57,#111316);color:#fff}
 .amhead b{flex:1;font-size:15px}
 .amhead .hint{display:none}
 .amhead button{background:linear-gradient(180deg,#f4f5f7,#c9ccd3);color:#18181b;border:1px solid #6b7079}
-#orbit{position:relative;width:260px;height:260px;margin:4px auto 0;flex:none}
-#orbit::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px dashed #a1a1aa;box-sizing:border-box}
-#sun{position:absolute;left:80px;top:80px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f5f7,#8a8f98 45%,#111316);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 10px 30px #0004;text-align:center;font-size:11px}
-.node{position:absolute;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:2px solid #a1a1aa;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px #0003;transition:transform .15s}
-.node:hover,.node.sel{transform:scale(1.15)}
-.nlabel{position:absolute;top:47px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;color:#18181b;background:#fff;padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 2px #0002;pointer-events:none}
+#net{position:relative;width:340px;height:210px;margin:8px auto 0;flex:none}
+#net svg{position:absolute;left:0;top:0;width:340px;height:210px}
+#pc{position:absolute;left:118px;top:82px;width:104px;height:46px;border-radius:6px;background:linear-gradient(#2b2f36,#111316);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #0003;z-index:5}
+#pc::after{content:"";position:absolute;left:44px;top:46px;width:16px;height:8px;background:#6b7079;border-radius:0 0 3px 3px}
+.srv{position:absolute;width:64px;height:40px;box-sizing:border-box;border-radius:6px;background:linear-gradient(#f4f5f7,#c9ccd3);border:1px solid #6b7079;cursor:pointer;padding:5px 6px;font-size:10px;font-weight:600;color:#18181b;box-shadow:0 2px 4px #0002;z-index:6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.srv:hover{transform:translateY(-2px)}
+.srv.sel{outline:2px solid #18181b;outline-offset:1px}
+.led{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:#a1a1aa;box-shadow:0 0 3px currentColor}
+.sname{display:block;margin-right:10px;overflow:hidden;text-overflow:ellipsis}
 #aiPanel{background:#fff;border-top:1px solid #e4e4e7;padding:8px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
 .aihead{display:flex;gap:10px;align-items:center}
 .aihead .ailogo{width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -648,15 +651,15 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
 @media (prefers-reduced-motion:reduce){.bot,.eye,.tip,.wave,.zz{animation:none!important}}
 </style>
 <dialog id="solar"><div class="amhead"><b>Your AIs</b><span class="hint">Working AIs are used first. Free AIs have daily limits.</span><button id="solarNew">Find new AI</button><button id="solarClose">Close</button></div>
-<div id="orbit"><div id="sun">Code<br>Helper</div></div>
-<div id="aiPanel"><p class="aimsg">Click an AI on the ring to test it or add its key.</p></div>
-<p class="amnote">The ring pauses when you hover over it. Keys are saved only when you press Save key.</p></dialog>
+<div id="net"><svg id="wires" viewBox="0 0 340 210"></svg><div id="pc">Code Helper</div></div>
+<div id="aiPanel"><p class="aimsg">Click a server to test it or add its key.</p></div>
+<p class="amnote">A green wire means the AI works. Red means its test failed. Grey means not tested. Keys are saved only when you press Save key.</p></dialog>
 <script>
 (() => {
-  const orbit = $('orbit'), panel = $('aiPanel');
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 340, H = 210, SW = 64, SH = 40;
+  const net = $('net'), wires = $('wires'), panel = $('aiPanel');
   const results = {}; let busy = ''; let nodes = []; let sel = null;
-  let angle = 0, paused = false, raf = 0;
-  const SIZE = 260, R = 92, NODE = 44;
   const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const title = k => k.name.replace(' (no key)', '');
   function status(k) {
@@ -668,20 +671,29 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
     return ['Not added', '#a1a1aa'];
   }
   function paintStatus() {
-    nodes.forEach(n => { const [t, col] = status(n.k); n.el.style.borderColor = col; n.el.title = title(n.k) + ': ' + t; });
+    nodes.forEach(n => {
+      const [t, col] = status(n.k);
+      n.el.querySelector('.led').style.background = col;
+      n.el.querySelector('.led').style.color = col;
+      n.line.setAttribute('stroke', col);
+      n.line.setAttribute('stroke-width', '2');
+      n.line.setAttribute('stroke-dasharray', (n.k.saved || n.k.open) ? '' : '4 4');
+      n.el.title = title(n.k) + ': ' + t;
+    });
     const st = $('aiState');
     if (sel && st) { const [t, col] = status(sel); st.textContent = t; st.style.color = col; }
   }
   function place() {
-    const n = nodes.length;
-    nodes.forEach((node, i) => {
-      const a = angle + i * 2 * Math.PI / n;
-      node.el.style.left = (SIZE / 2 + R * Math.cos(a) - NODE / 2) + 'px';
-      node.el.style.top = (SIZE / 2 + R * Math.sin(a) - NODE / 2) + 'px';
-      node.el.style.zIndex = Math.round(100 + 50 * Math.sin(a));
+    const total = nodes.length, top = Math.ceil(total / 2), bottom = total - top;
+    nodes.forEach((n, i) => {
+      const row = i < top ? 0 : 1, idx = row === 0 ? i : i - top, cnt = row === 0 ? top : bottom;
+      const gap = (W - cnt * SW) / (cnt + 1);
+      const x = gap + idx * (SW + gap), y = row === 0 ? 10 : H - SH - 10;
+      n.el.style.left = x + 'px'; n.el.style.top = y + 'px';
+      n.line.setAttribute('x1', W / 2); n.line.setAttribute('y1', H / 2);
+      n.line.setAttribute('x2', x + SW / 2); n.line.setAttribute('y2', y + SH / 2);
     });
   }
-  function tick() { if (!paused) { angle += 0.005; place(); } raf = requestAnimationFrame(tick); }
   function select(k) {
     sel = k;
     nodes.forEach(n => n.el.classList.toggle('sel', n.k === k));
@@ -717,24 +729,21 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
     paintStatus();
   }
   async function draw() {
-    orbit.querySelectorAll('.node').forEach(n => n.remove());
-    nodes = []; sel = null;
-    panel.textContent = ''; panel.append(el('p', 'Click an AI on the ring to test it or add its key.', 'aimsg'));
+    net.querySelectorAll('.srv').forEach(n => n.remove());
+    wires.textContent = ''; nodes = []; sel = null;
+    panel.textContent = ''; panel.append(el('p', 'Click a server to test it or add its key.', 'aimsg'));
     const keys = await api.getKeys();
     keys.forEach(k => {
-      const node = el('div', title(k).charAt(0).toUpperCase(), 'node');
-      node.style.background = `hsl(${hue(k.id)},50%,38%)`;
-      node.dataset.id = k.id;
-      node.append(el('span', title(k), 'nlabel'));
+      const line = document.createElementNS(NS, 'line');
+      wires.append(line);
+      const node = el('div', '', 'srv');
+      node.append(el('span', '', 'led'), el('span', title(k), 'sname'));
       node.onclick = () => select(k);
-      orbit.append(node); nodes.push({ k, el: node });
+      net.append(node); nodes.push({ k, el: node, line });
     });
     place(); paintStatus();
   }
-  orbit.onmouseenter = () => { paused = true; };
-  orbit.onmouseleave = () => { paused = false; };
-  $('solar').addEventListener('close', () => cancelAnimationFrame(raf));
-  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); cancelAnimationFrame(raf); tick(); };
+  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); };
   $('solarClose').onclick = () => $('solar').close();
   $('solarNew').onclick = async () => { $('solar').close(); $('keys').click(); $('newBtn').click(); };
   api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; paintStatus(); });

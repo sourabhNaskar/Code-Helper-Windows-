@@ -428,8 +428,9 @@ ipcMain.handle('getSecuritySkill', (_, name) => SecuritySkills.get(name));
 // Cybersecurity Toolkit: every install and assessment is separately authorised.
 const cyberJobs = new Map();
 const cyberReports = new Map();
-function cyberEvent(data) { if (win && !win.isDestroyed()) win.webContents.send('cyberEvent', data); }
 function startCyberProcess(command, cwd, label) {
+  const targetTab = T.cur();
+  const emit = data => targetTab.send('cyberEvent', data);
   const id = require('node:crypto').randomUUID();
   const child = spawn(command.exe, command.args, { cwd: cwd || app.getPath('userData'), windowsHide: true, shell: false });
   const chunks = [];
@@ -437,7 +438,7 @@ function startCyberProcess(command, cwd, label) {
   const addOutput = (type, chunk) => {
     const value = String(chunk).slice(0, 12000);
     if (size < 500000) { chunks.push(value); size += value.length; }
-    cyberEvent({ jobId: id, type, text: value });
+    emit({ jobId: id, type, text: value });
   };
   const job = { child, label, cancelled: false };
   cyberJobs.set(id, job);
@@ -447,7 +448,7 @@ function startCyberProcess(command, cwd, label) {
     const report = 'Could not start ' + label + ': ' + e.message;
     cyberReports.set(id, report);
     cyberJobs.delete(id);
-    cyberEvent({ jobId: id, type: 'done', code: -1, report, error: e.message });
+    emit({ jobId: id, type: 'done', code: -1, report, error: e.message });
   });
   child.on('close', code => {
     if (!cyberJobs.has(id)) return;
@@ -456,9 +457,9 @@ function startCyberProcess(command, cwd, label) {
     try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, id + '.txt'), report, 'utf8'); } catch {}
     cyberReports.set(id, report);
     cyberJobs.delete(id);
-    cyberEvent({ jobId: id, type: 'done', code, report, reportPath: path.join(dir, id + '.txt'), cancelled: job.cancelled });
+    emit({ jobId: id, type: 'done', code, report, reportPath: path.join(dir, id + '.txt'), cancelled: job.cancelled });
   });
-  cyberEvent({ jobId: id, type: 'start', text: label + ' started.' });
+  emit({ jobId: id, type: 'start', text: label + ' started.' });
   return id;
 }
 ipcMain.handle('cyberList', () => CyberTools.list());

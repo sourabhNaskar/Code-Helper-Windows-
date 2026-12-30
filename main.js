@@ -398,6 +398,7 @@ const skillFile = () => path.join(app.getPath('userData'), 'skills.json');
 function mySkills() { try { return Skills.clean(JSON.parse(fs.readFileSync(skillFile(), 'utf8'))); } catch { return []; } }
 ipcMain.handle('getSkills', () => mySkills());
 ipcMain.handle('getSecuritySkills', () => SecuritySkills.list());
+ipcMain.handle('getSecuritySkill', (_, name) => SecuritySkills.get(name));
 ipcMain.handle('saveSkills', (_, list) => { const l = Skills.clean(list); fs.writeFileSync(skillFile(), JSON.stringify(l)); return l; });
 const NOTES_FILE = 'PROJECT_NOTES.md';
 const NOTES_TEMPLATE = '# Project notes\n\n## Goal\n\n(write what this app should do)\n\n## Decisions\n\n## Log\n';

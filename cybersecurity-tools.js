@@ -41,10 +41,10 @@ function allowedTarget(input) {
 
 function targetUrl(input) {
   const value = String(input || '').trim();
-  const url = /^https?:\/\//i.test(value) ? value : 'http://' + value;
+  const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : 'http://' + value;
   const parsed = new URL(url);
-  if (!allowedTarget(parsed.hostname)) throw new Error('Target must be localhost or a private/local IP address (RFC1918, loopback or link-local). Public hosts are blocked.');
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('Only HTTP or HTTPS lab URLs are accepted.');
+  if (!allowedTarget(parsed.hostname)) throw new Error('Target must be localhost or a private/local IP address (RFC1918, loopback or link-local). Public hosts are blocked.');
   return parsed.toString();
 }
 
@@ -58,10 +58,11 @@ function commandFor(id, folder, target) {
     if (id === 'trivy') return { exe: 'trivy', args: ['fs', '--scanners', 'vuln,misconfig,secret', '--severity', 'CRITICAL,HIGH,MEDIUM', '--format', 'json', folder] };
   }
   if (tool.mode === 'scan') {
-    if (!allowedTarget(target)) throw new Error('Target is outside the permitted local/private lab scope.');
-    if (id === 'nmap') return { exe: 'nmap', args: ['-sV', '-T3', '--top-ports', '100', '--host-timeout', '60s', target] };
-    if (id === 'zap') return { exe: 'zap-baseline.py', args: ['-t', targetUrl(target), '-m', '1', '-I'] };
-    if (id === 'nuclei') return { exe: 'nuclei', args: ['-u', targetUrl(target), '-severity', 'info,low,medium', '-rate-limit', '2', '-concurrency', '1', '-timeout', '5', '-retries', '0', '-disable-update-check'] };
+    const scopedUrl = targetUrl(target);
+    const host = new URL(scopedUrl).hostname;
+    if (id === 'nmap') return { exe: 'nmap', args: ['-sV', '-T3', '--top-ports', '100', '--host-timeout', '60s', host] };
+    if (id === 'zap') return { exe: 'zap-baseline.py', args: ['-t', scopedUrl, '-m', '1', '-I', '-config', 'connection.followredirects=false'] };
+    if (id === 'nuclei') return { exe: 'nuclei', args: ['-u', scopedUrl, '-severity', 'info,low,medium', '-rate-limit', '2', '-concurrency', '1', '-timeout', '5', '-retries', '0', '-disable-redirects', '-disable-update-check'] };
   }
   if (tool.mode === 'launch') return { exe: tool.executable, args: [] };
   if (id === 'mobsf') return { exe: 'docker', args: ['pull', 'opensecurity/mobile-security-framework-mobsf:latest'] };

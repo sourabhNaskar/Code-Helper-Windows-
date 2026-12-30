@@ -1,6 +1,8 @@
 // Claude-Red integration for Code Helper.
-// Catalogue is retained for discovery; only defensive profiles are auto-selected.
-// Active testing requires an explicitly authorized, user-controlled scope.
+// All upstream skill documents are bundled for reference and discovery.
+// Only defensive profiles are auto-selected into assistant prompts.
+const fs = require('fs');
+const path = require('path');
 const catalogue = require('./security-skills/manifest.json');
 const ENABLED = new Set(["offensive-api-security","offensive-bug-identification","offensive-crash-analysis","offensive-mitigations","offensive-windows-boundaries","offensive-windows-mitigations","offensive-reporting","offensive-fuzzing-course","offensive-vuln-classes","offensive-mobile","offensive-iot","offensive-tls-attacks","offensive-crypto-attacks"]);
 const TERMS = /\b(security|secure|vulnerabilit|cve|audit|pentest|penetration test|bug bounty|owasp|api|tls|crypto|fuzz|crash|mitigation|hardening|mobile security|iot security|red team|report)\b/i;
@@ -22,5 +24,18 @@ function prompt(skills) {
     'Do not provide credential theft, phishing deployment, persistence, stealth/evasion, malware, keylogging, destructive actions, data exfiltration, or unauthorized access instructions. ' +
     'Never execute tools or commands without the app approval flow.';
 }
-function list() { return catalogue.skills.map(({name,category,description}) => ({name,category,description,enabled:ENABLED.has(name)})); }
-module.exports = { pick, prompt, list, version: catalogue.version, license: catalogue.license };
+function list() {
+  return catalogue.skills.map(({name,category,description,path:sourcePath}) => ({
+    name, category, description, sourcePath,
+    bundledPath: 'security-skills/library/' + sourcePath.replace(/^Skills\//, ''),
+    enabled: ENABLED.has(name)
+  }));
+}
+function get(name) {
+  const skill = catalogue.skills.find(s => s.name === String(name || ''));
+  if (!skill) return { error: 'Unknown skill.' };
+  const file = path.join(__dirname, 'security-skills', 'library', skill.path.replace(/^Skills\//, ''));
+  try { return { name: skill.name, category: skill.category, content: fs.readFileSync(file, 'utf8') }; }
+  catch { return { error: 'Skill document is missing from this installation.' }; }
+}
+module.exports = { pick, prompt, list, get, version: catalogue.version, license: catalogue.license };

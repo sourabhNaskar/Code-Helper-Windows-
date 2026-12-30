@@ -27,7 +27,7 @@ test('network scans are restricted and use bounded command arguments', () => {
   assert.ok(nmap.args.includes('--top-ports'));
   assert.ok(nmap.args.includes('100'));
   assert.equal(nmap.args.at(-1), '192.168.1.10');
-  assert.throws(() => cyber.commandFor('nmap', null, '8.8.8.8'), /permitted local\/private/);
+  assert.throws(() => cyber.commandFor('nmap', null, '8.8.8.8'), /private\/local/);
   const nuclei = cyber.commandFor('nuclei', null, '127.0.0.1');
   assert.ok(nuclei.args.includes('2'));
   assert.ok(nuclei.args.includes('medium'));
@@ -36,7 +36,7 @@ test('network scans are restricted and use bounded command arguments', () => {
 test('project scanners use the selected local folder and no shell command', () => {
   const folder = process.cwd();
   assert.deepEqual(cyber.commandFor('semgrep', folder).args.slice(0, 4), ['scan', '--config', 'auto', '--json']);
-  assert.equal(cyber.commandFor('gitleaks', folder).args[0], 'detect');
+  assert.equal(cyber.commandFor('gitleaks', folder).args[0], 'dir');
   assert.equal(cyber.commandFor('trivy', folder).args[0], 'fs');
   assert.throws(() => cyber.commandFor('semgrep', null), /Choose a project folder/);
 });

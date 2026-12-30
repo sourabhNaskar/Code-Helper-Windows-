@@ -52,4 +52,4 @@ phishing deployment, persistence, stealth/evasion, malware, keylogging,
 destructive activity and data exfiltration are excluded from the assistant
 profile instructions.
 
-The full upstream playbook texts are not bundled in this initial integration.
+All 79 upstream `SKILL.md` documents are bundled under `security-skills/library/`, grouped by category. The renderer can retrieve the full text of an individual skill through `getSecuritySkill(name)`; the catalogue is available through `getSecuritySkills()`. The documents are reference material and are not automatically executed or injected wholesale into agent prompts.

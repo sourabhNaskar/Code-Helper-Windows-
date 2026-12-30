@@ -500,7 +500,7 @@ ipcMain.handle('cyberCancel', (_, id) => {
   const job = cyberJobs.get(String(id || ''));
   if (!job) return false;
   job.cancelled = true;
-  try { job.child.kill(); return true; } catch { return false; }
+  try { if (job.child.pid) spawn('taskkill.exe', ['/PID', String(job.child.pid), '/T', '/F'], { windowsHide: true, shell: false }); job.child.kill(); return true; } catch { return false; }
 });
 ipcMain.handle('cyberGetReport', (_, id) => cyberReports.get(String(id || '')) || 'Report is not available in this app session.');
 

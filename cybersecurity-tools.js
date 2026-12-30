@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const TOOLS = [
   { id: 'nmap', name: 'Nmap', category: 'Network', executable: 'nmap.exe', winget: 'Insecure.Nmap', purpose: 'Discover ports and services on one authorised private lab host.', mode: 'scan' },
-  { id: 'zap', name: 'OWASP ZAP', category: 'Web', executable: 'zap-baseline.py', winget: 'ZAP.ZAP', purpose: 'Run a passive baseline assessment against a local/private web app.', mode: 'scan' },
+  { id: 'zap', name: 'OWASP ZAP', category: 'Web', executable: 'zap.exe', winget: 'ZAP.ZAP', purpose: 'Run a passive baseline assessment against a local/private web app.', mode: 'scan' },
   { id: 'burp', name: 'Burp Suite Community', category: 'Web', executable: 'BurpSuiteCommunity.exe', winget: 'PortSwigger.BurpSuite.Community', purpose: 'Open the web testing proxy for manual, scoped assessment.', mode: 'launch' },
   { id: 'wireshark', name: 'Wireshark', category: 'Network', executable: 'Wireshark.exe', winget: 'WiresharkFoundation.Wireshark', purpose: 'Open packet analysis. Capture only traffic you are authorised to inspect.', mode: 'launch' },
   { id: 'semgrep', name: 'Semgrep', category: 'Code', executable: 'semgrep.exe', python: ['-m', 'pip', 'install', '--user', 'semgrep'], purpose: 'Scan the selected project source code for security patterns.', mode: 'project' },
@@ -13,7 +13,7 @@ const TOOLS = [
   { id: 'trivy', name: 'Trivy', category: 'Code', executable: 'trivy.exe', winget: 'AquaSecurity.Trivy', purpose: 'Check a selected project for vulnerable dependencies, secrets and misconfiguration.', mode: 'project' },
   { id: 'mobsf', name: 'MobSF', category: 'Mobile', executable: 'docker.exe', winget: 'Docker.DockerDesktop', purpose: 'Prepare the MobSF container workflow for APK analysis.', mode: 'manual' },
   { id: 'nuclei', name: 'Nuclei', category: 'Web', executable: 'nuclei.exe', winget: 'ProjectDiscovery.Nuclei', purpose: 'Run low-rate, low-severity template checks against one authorised private lab host.', mode: 'scan' },
-  { id: 'sqlmap', name: 'SQLmap', category: 'Web', executable: 'sqlmap.exe', python: ['-m', 'pip', 'install', '--user', 'sqlmap'], purpose: 'Keep available for controlled SQL injection learning; automated exploitation is not enabled.', mode: 'manual' }
+  { id: 'sqlmap', name: 'SQLmap', category: 'Web', executable: 'sqlmap.py', purpose: 'Keep available for controlled SQL injection learning; automated exploitation is not enabled.', mode: 'manual' }
 ];
 
 function list() {
@@ -54,14 +54,14 @@ function commandFor(id, folder, target) {
   if (tool.mode === 'project') {
     if (!folder || !path.isAbsolute(folder)) throw new Error('Choose a project folder first.');
     if (id === 'semgrep') return { exe: 'semgrep', args: ['scan', '--config', 'auto', '--json', '--quiet', folder] };
-    if (id === 'gitleaks') return { exe: 'gitleaks', args: ['detect', '--source', folder, '--no-git', '--redact', '--report-format', 'json'] };
+    if (id === 'gitleaks') return { exe: 'gitleaks', args: ['dir', folder, '--redact', '--report-format', 'json'] };
     if (id === 'trivy') return { exe: 'trivy', args: ['fs', '--scanners', 'vuln,misconfig,secret', '--severity', 'CRITICAL,HIGH,MEDIUM', '--format', 'json', folder] };
   }
   if (tool.mode === 'scan') {
     const scopedUrl = targetUrl(target);
     const host = new URL(scopedUrl).hostname;
     if (id === 'nmap') return { exe: 'nmap', args: ['-sV', '-T3', '--top-ports', '100', '--host-timeout', '60s', host] };
-    if (id === 'zap') return { exe: 'zap-baseline.py', args: ['-t', scopedUrl, '-m', '1', '-I', '-config', 'connection.followredirects=false'] };
+    if (id === 'zap') return { exe: 'zap.exe', args: ['-cmd', '-quickurl', scopedUrl, '-quickprogress', '-config', 'connection.followredirects=false'] };
     if (id === 'nuclei') return { exe: 'nuclei', args: ['-u', scopedUrl, '-severity', 'info,low,medium', '-rate-limit', '2', '-concurrency', '1', '-timeout', '5', '-retries', '0', '-disable-redirects', '-disable-update-check'] };
   }
   if (tool.mode === 'launch') return { exe: tool.executable, args: [] };

@@ -4,9 +4,11 @@
 const fs = require('fs');
 const path = require('path');
 const catalogue = require('./security-skills/manifest.json');
+const PAUSED = true; // Temporarily disable Claude-Red prompt injection pending security review.
 const ENABLED = new Set(["offensive-api-security","offensive-bug-identification","offensive-crash-analysis","offensive-mitigations","offensive-windows-boundaries","offensive-windows-mitigations","offensive-reporting","offensive-fuzzing-course","offensive-vuln-classes","offensive-mobile","offensive-iot","offensive-tls-attacks","offensive-crypto-attacks"]);
 const TERMS = /\b(security|secure|vulnerabilit|cve|audit|pentest|penetration test|bug bounty|owasp|api|tls|crypto|fuzz|crash|mitigation|hardening|mobile security|iot security|red team|report)\b/i;
 function pick(text) {
+  if (PAUSED) return [];
   const value = String(text || '');
   if (!TERMS.test(value)) return [];
   return catalogue.skills.filter(s => ENABLED.has(s.name) &&
@@ -28,7 +30,7 @@ function list() {
   return catalogue.skills.map(({name,category,description,path:sourcePath}) => ({
     name, category, description, sourcePath,
     bundledPath: 'security-skills/library/' + sourcePath.replace(/^Skills\//, ''),
-    enabled: ENABLED.has(name)
+    enabled: !PAUSED && ENABLED.has(name)
   }));
 }
 function get(name) {
@@ -38,4 +40,4 @@ function get(name) {
   try { return { name: skill.name, category: skill.category, content: fs.readFileSync(file, 'utf8') }; }
   catch { return { error: 'Skill document is missing from this installation.' }; }
 }
-module.exports = { pick, prompt, list, get, version: catalogue.version, license: catalogue.license };
+module.exports = { pick, prompt, list, get, paused: PAUSED, version: catalogue.version, license: catalogue.license };

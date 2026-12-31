@@ -24,23 +24,18 @@ test('ordinary prompts do not select security skills', () => {
   assert.deepEqual(skills.pick('Please help me write a birthday card.'), []);
 });
 
-test('security prompts select a bounded set of defensive references', () => {
-  const selected = skills.pick('Please perform a security audit of my API.');
-  assert.ok(selected.length > 0);
-  assert.ok(selected.length <= 4);
-  const enabledNames = new Set(skills.list().filter(s => s.enabled).map(s => s.name));
-  assert.ok(selected.every(s => enabledNames.has(s.name)));
-  const prompt = skills.prompt(selected);
-  assert.match(prompt, /written permission/);
-  assert.match(prompt, /Do not provide credential theft/);
-  assert.match(prompt, /Never execute tools or commands without the app approval flow/);
+test('Claude-Red prompt integration is paused; no profiles are injected', () => {
+  assert.equal(skills.paused, true);
+  assert.deepEqual(skills.pick('Please perform a security audit of my API.'), []);
+  assert.equal(skills.prompt([]), '');
+  assert.equal(skills.list().filter(s => s.enabled).length, 0);
 });
 
 test('unknown skill names are rejected', () => {
   assert.match(skills.get('not-a-real-skill').error, /Unknown skill/);
 });
 
-test('renderer has a searchable catalogue and one-time permission is implemented', () => {
+test('renderer keeps the catalogue read-only while prompt injection is paused', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
@@ -48,8 +43,8 @@ test('renderer has a searchable catalogue and one-time permission is implemented
   assert.match(html, /id="securityFind"/);
   assert.match(html, /api\.getSecuritySkills\(\)/);
   assert.match(html, /api\.getSecuritySkill\(s\.name\)/);
-  assert.match(main, /buttons: \['Continue without these skills', 'Allow once'\]/);
-  assert.match(main, /if \(permission\.response !== 1\)/);
+  assert.match(main, /SecuritySkills\.pick\(text\)/);
+  assert.match(main, /SecuritySkills\.prompt\(securitySkills\)/);
   assert.match(preload, /getSecuritySkills/);
   assert.match(preload, /getSecuritySkill/);
 });

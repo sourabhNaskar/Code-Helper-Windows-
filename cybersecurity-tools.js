@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -13,13 +14,20 @@ const TOOLS = [
   { id: 'trivy', name: 'Trivy', category: 'Code', executable: 'trivy.exe', winget: 'AquaSecurity.Trivy', purpose: 'Check a selected project for vulnerable dependencies, secrets and misconfiguration.', mode: 'project' },
   { id: 'mobsf', name: 'MobSF', category: 'Mobile', executable: 'docker.exe', winget: 'Docker.DockerDesktop', purpose: 'Prepare the MobSF container workflow for APK analysis.', mode: 'manual' },
   { id: 'nuclei', name: 'Nuclei', category: 'Web', executable: 'nuclei.exe', winget: 'ProjectDiscovery.Nuclei', purpose: 'Run low-rate, low-severity template checks against one authorised private lab host.', mode: 'scan' },
-  { id: 'sqlmap', name: 'SQLmap', category: 'Web', executable: 'sqlmap.py', purpose: 'Keep available for controlled SQL injection learning; automated exploitation is not enabled.', mode: 'manual' }
+  { id: 'sqlmap', name: 'SQLmap', category: 'Web', executable: 'sqlmap.py', purpose: 'Manual only: keep available for controlled SQL injection learning; Code Helper never runs it and automated exploitation is not enabled.', mode: 'manual', manualOnly: true }
 ];
 
+// cheap installed check: look for the executable on PATH (and the bare name)
+function isInstalled(executable, env = process.env) {
+  const dirs = String(env.PATH || env.Path || '').split(path.delimiter).filter(Boolean);
+  const names = [...new Set([executable, executable.replace(/\.(exe|py)$/i, '')])];
+  return dirs.some(dir => names.some(name => { try { return fs.existsSync(path.join(dir, name)); } catch { return false; } }));
+}
+
 function list() {
-  return TOOLS.map(({ id, name, category, executable, winget, python, purpose, mode }) => ({
+  return TOOLS.map(({ id, name, category, executable, winget, python, purpose, mode, manualOnly }) => ({
     id, name, category, executable, installer: winget ? 'winget' : python ? 'python-pip' : 'manual',
-    installed: false, purpose, mode
+    installed: isInstalled(executable), purpose, mode, manualOnly: !!manualOnly
   }));
 }
 
@@ -81,4 +89,4 @@ function displayCommand(command) {
   return [command.exe, ...command.args].map(x => /[\s"]/g.test(x) ? '"' + x.replace(/"/g, '\\"') + '"' : x).join(' ');
 }
 
-module.exports = { list, allowedTarget, targetUrl, commandFor, installFor, displayCommand, TOOLS };
+module.exports = { list, isInstalled, allowedTarget, targetUrl, commandFor, installFor, displayCommand, TOOLS };

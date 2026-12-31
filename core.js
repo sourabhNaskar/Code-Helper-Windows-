@@ -16,6 +16,10 @@ const ORDER = {
   fix: ['gemini', 'freellm', 'nvidia', 'openrouter', 'cloudflare', 'groq', 'kilo', 'ovh'],
   quick: ['freellm', 'groq', 'gemini', 'cloudflare', 'openrouter', 'nvidia', 'kilo', 'ovh']
 };
+// Bearer auth for the OpenAI-compatible providers; open ones send no key at all
+function authHeaders(id, key) {
+  return P[id]?.open ? { 'Content-Type': 'application/json' } : { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
+}
 // New AIs found in the public list. Only free, no-card, https services that we do not already have.
 function newFrom(list) {
   const host = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && /\.[a-z]{2,}$/i.test(x.hostname) ? x.hostname : ''; } catch { return ''; } };
@@ -37,42 +41,66 @@ function jobType(t, hasFiles) {
   return !hasFiles || t.length < 100 ? 'quick' : 'build';
 }
 function chain(job, size, s) {
+  s = s || {}; s.limits = s.limits || {}; s.used = s.used || {}; s.keys = s.keys || {}; s.cool = s.cool || {};
   const limit = id => s.limits[id] || P[id].limit;
   const left = id => limit(id) - (s.used[id] || 0);
   const sees = id => !s.images || id === 'gemini' || id === 'openrouter';
-  if (s.pick !== 'auto') return s.keys[s.pick] && sees(s.pick) ? [s.pick] : [];
-  return ORDER[job]
-    .filter(id => sees(id) && s.keys[id] && left(id) > 0 && (s.cool[id] || 0) < Date.now() && !(id === 'groq' && size > 20000))
+  if (s.pick !== 'auto') return P[s.pick] && s.keys[s.pick] && sees(s.pick) ? [s.pick] : [];
+  return (ORDER[job] || ORDER.build)
+    .filter(id => P[id] && sees(id) && s.keys[id] && left(id) > 0 && (s.cool[id] || 0) < Date.now() && !(id === 'groq' && size > 20000))
+    // nearly-exhausted providers go later
     .sort((a, b) => (left(a) / limit(a) < .1) - (left(b) / limit(b) < .1));
 }
 
 const SKIP = /^(engine|platform-tools|_build_exe|_build_apk|\.git|node_modules|dist|build|venv|\.venv|__pycache__|\.codehelper_backup)$/i;
-const SECRET = /^\.env|\.(pem|key|pfx|p12)$|secret|credential|password|apikey/i;
+// Shared deny-list: these names are never sent to an AI and never bundled into a build.
+// Accepts a bare name or a path; only the last part is judged.
+function isSecretFile(name) {
+  const n = String(name || '').split(/[\\/]/).pop().toLowerCase();
+  if (!n) return false;
+  return /^\.env($|\.)|\.env$|^\.envrc$/.test(n)                       // .env, .env.local, prod.env
+    || ['.npmrc', '.netrc', '.git-credentials', 'settings.json', 'auth.json'].includes(n)
+    || /^credentials?($|[._-])/.test(n)                                 // credentials, credentials.json
+    || /^token($|[._-])/.test(n) || /token\.(json|txt)$/.test(n)        // token.txt, my-token.json
+    || /(^|[._-])keys?([._-].*)?\.(json|txt)$/.test(n)                  // keys.json, api-key.txt (not monkey.json)
+    || /(^|[._-])(secrets?|credentials?|passwords?|passwd|api[-_]?keys?)([._-]|$)/.test(n)
+    || /^(id_rsa|id_ed25519|id_ecdsa|id_dsa)($|\.)/.test(n)            // SSH private keys (+ .pub, harmless to block)
+    || /\.(pem|key|pfx|p12|jks|keystore|ppk)$/.test(n)                  // certificates / key stores
+    || /(service[-_]?account|adminsdk).*\.json$/.test(n);
+}
 const TEXT = /\.(html?|css|js|jsx|ts|tsx|json|py|md|txt|csv|xml|bat|ps1|sql|java|c|cpp|h|cs|php|yml|yaml|ini|toml)$/i;
 function readProject(root, max = 80000) {
-  const names = [], parts = [], shown = new Set();
+  const names = [], parts = [], shown = new Set(), excluded = [];
   let size = 0;
   (function walk(dir, depth) {
     if (depth > 5 || names.length > 300) return;
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (SKIP.test(e.name) || SECRET.test(e.name) || e.isSymbolicLink()) continue;
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
       const full = path.join(dir, e.name), rel = path.relative(root, full).split(path.sep).join('/');
+      if (isSecretFile(e.name)) { excluded.push(rel); continue; }
+      if (SKIP.test(e.name) || e.isSymbolicLink()) continue;
       if (e.isDirectory()) { walk(full, depth + 1); continue; }
       names.push(rel);
       if (!TEXT.test(e.name) || e.name === 'package-lock.json') continue;
-      const len = fs.statSync(full).size;
-      if (size + len > max) continue;
-      size += len; shown.add(rel);
-      parts.push(`=== FILE: ${rel} ===\n${fs.readFileSync(full, 'utf8')}\n=== END ===`);
+      try {
+        const len = fs.statSync(full).size;
+        if (size + len > max) continue;
+        const body = fs.readFileSync(full, 'utf8');
+        size += len; shown.add(rel);
+        parts.push(`=== FILE: ${rel} ===\n${body}\n=== END ===`);
+      } catch { /* file vanished or is locked: skip it, do not fail the whole read */ }
     }
   })(root, 0);
-  return { names, shown, text: parts.join('\n') };
+  // excluded = secret files kept back (names only, for a local warning; never sent to the AI)
+  return { names, shown, text: parts.join('\n'), excluded };
 }
 // a path from the AI must stay inside the chosen folder
 function safePath(root, rel) {
+  if (typeof rel !== 'string' || !rel.trim()) throw new Error('Blocked path: ' + rel);
   const base = fs.realpathSync(root), full = path.resolve(base, rel);
   const inside = p => p.startsWith(base.endsWith(path.sep) ? base : base + path.sep);
-  if (!inside(full) || rel.split(/[\\/]/).some(x => SECRET.test(x) || /^\.git$/i.test(x) || x.includes(':'))) throw new Error('Blocked path: ' + rel);
+  if (!inside(full) || rel.split(/[\\/]/).some(x => isSecretFile(x) || /^\.git$/i.test(x) || x.includes(':'))) throw new Error('Blocked path: ' + rel);
   let cur = full;
   while (!fs.existsSync(cur)) cur = path.dirname(cur);
   const real = fs.realpathSync(cur);
@@ -81,7 +109,7 @@ function safePath(root, rel) {
 }
 function parseReply(text) {
   const files = [], cmds = [];
-  let note = text.replace(/\r/g, '').replace(/^=== FILE: (.+?) ===\n([\s\S]*?)\n=== END ===$/gm, (_, p, body) => { const fenced = body.match(/^\s*```[\w+-]*\n([\s\S]*?)\n?```\s*$/); files.push({ path: p.trim(), content: (fenced ? fenced[1] : body) + '\n' }); return ''; });
+  let note = String(text || '').replace(/\r/g, '').replace(/^=== FILE: (.+?) ===\n([\s\S]*?)\n=== END ===$/gm, (_, p, body) => { const fenced = body.match(/^\s*```[\w+-]*\n([\s\S]*?)\n?```\s*$/); files.push({ path: p.trim(), content: (fenced ? fenced[1] : body) + '\n' }); return ''; });
   note = note.replace(/^=== RUN: (.+?) ===$/gm, (_, c) => { cmds.push(c.trim()); return ''; });
   const cut = /^=== FILE: /m.test(note);
   return { files, cmds, note: note.trim(), cut };
@@ -116,4 +144,4 @@ function noteFrom(text) {
   const m = String(text).match(/^\s*(?:please\s+)?remember(?:\s+that)?[\s:,]+([\s\S]{3,500})$/i);
   return m && !/password|api.?key|token|\botp\b|\bpin\b|\d{9,}/i.test(m[1]) ? m[1].trim() : null;
 }
-module.exports = { newFrom, addAI, recall, noteFrom, P, jobType, chain, readProject, safePath, parseReply, writeFiles, undoWrite };
+module.exports = { newFrom, addAI, recall, noteFrom, P, ORDER, authHeaders, isSecretFile, jobType, chain, readProject, safePath, parseReply, writeFiles, undoWrite };

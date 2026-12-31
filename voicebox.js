@@ -1,7 +1,9 @@
 // Character voices from the Voicebox app (github.com/jamiepine/voicebox) running on this same PC.
-const { session } = require('electron');
+let session = null;
+try { session = require('electron').session || null; } catch {} // absent under plain node (tests)
 const fs = require('fs'), path = require('path');
-const { lock, pick, safeWindow } = require('./appcheck');
+let lock, pick, safeWindow;
+try { ({ lock, pick, safeWindow } = require('./appcheck')); } catch {} // needs Electron; story() checks
 const { extras } = require('./anime');
 const BASE = 'http://127.0.0.1:17493'; // only this PC, never the internet
 const KOKORO = { en: [['af_bella', 'Bella', 'female'], ['af_heart', 'Heart', 'female'], ['af_sky', 'Sky', 'female'], ['am_adam', 'Adam', 'male'], ['am_michael', 'Michael', 'male'], ['am_puck', 'Puck', 'male']], hi: [['hf_alpha', 'Alpha', 'female'], ['hf_beta', 'Beta', 'female'], ['hm_omega', 'Omega', 'male'], ['hm_psi', 'Psi', 'male']] };
@@ -15,7 +17,19 @@ async function call(url, body, ms = 30000) {
 }
 
 // read the story the same way the player does, in a locked hidden window (no internet)
+// clips are keyed by speaker + first 600 letters; anime.html looks them up the same way
+const clipKey = (by, say) => String(by || '') + '|' + String(say || '').slice(0, 600);
+// last usable "data: {...}" line of a Voicebox status stream, or null (never throws)
+function parseStatus(text) {
+  const lines = String(text || '').split(/\r?\n/).filter(l => l.startsWith('data:'));
+  for (let i = lines.length - 1; i >= 0; i--) {
+    try { const v = JSON.parse(lines[i].slice(5).trim()); if (v && typeof v === 'object') return v; } catch {}
+  }
+  return null;
+}
+
 async function story(folder) {
+  if (!session) throw new Error('Voicebox voices can only be made inside the Code Helper app.');
   const file = folder && pick(folder, []);
   if (!file) throw new Error('Choose your anime folder first.');
   const ses = session.fromPartition('voices');
@@ -71,7 +85,8 @@ async function speak(voice, text, lang) {
   if (!/^[\w-]{1,64}$/.test(made.id)) throw new Error('Voicebox sent an unexpected answer.');
   // the status page stays open until the voice is ready (the first time it downloads a model)
   const status = await (await call(`/generate/${made.id}/status`, null, 900000)).text();
-  const last = JSON.parse(status.trim().split('\n').filter(l => l.startsWith('data:')).pop().slice(5));
+  const last = parseStatus(status);
+  if (!last) throw new Error('Voicebox sent an unreadable status. Press Make voices again.');
   if (last.status !== 'completed') throw new Error('Voicebox could not make the voice: ' + (last.error || last.status));
   const audio = Buffer.from(await (await call('/audio/' + made.id, null, 60000)).arrayBuffer());
   return 'data:audio/wav;base64,' + audio.toString('base64');
@@ -81,19 +96,28 @@ const saved = folder => { try { const t = fs.readFileSync(path.join(folder, 'voi
 
 async function make(folder, choice, log) {
   const s = await story(folder), old = saved(folder), known = await (await call('/profiles')).json();
-  const data = { who: {}, clips: {} };
+  // start from what is saved: characters with no new choice keep their voice and clips
+  const data = { who: { ...(old.who || {}) }, clips: { ...(old.clips || {}) } };
   const voices = {};
   let made = 0, problem = '', size = 0;
-  for (const p of s.people) { data.who[p.id] = String(choice?.[p.id] || ''); if (data.who[p.id]) voices[p.id] = await profile(data.who[p.id], s.lang, known); }
+  const chosen = new Set();
+  for (const p of s.people) {
+    const want = choice && typeof choice === 'object' ? String(choice[p.id] || '') : '';
+    if (!want) continue; // partial choice: leave this character as saved
+    chosen.add(p.id);
+    if (old.who?.[p.id] !== want) for (const k of Object.keys(data.clips)) if (k.startsWith(p.id + '|')) delete data.clips[k];
+    data.who[p.id] = want;
+    voices[p.id] = await profile(want, s.lang, known);
+  }
+  // drop stale clips only for characters being (re)made; others keep theirs
+  const current = new Set(s.lines.map(l => clipKey(l.by, l.say)));
+  for (const k of Object.keys(data.clips)) if (chosen.has(k.slice(0, k.indexOf('|'))) && !current.has(k)) delete data.clips[k];
+  size = Object.values(data.clips).reduce((n, v) => n + String(v).length, 0);
   for (const [i, l] of s.lines.entries()) {
-    const k = l.by + '|' + l.say;
-    if (!voices[l.by] || data.clips[k]) continue;
-    // keep voices already made with the same choice
-    if (old.who?.[l.by] === data.who[l.by] && old.clips?.[k]) data.clips[k] = old.clips[k];
-    else {
-      log(`Voicebox: line ${i + 1} of ${s.lines.length}...`);
-      try { data.clips[k] = await speak(voices[l.by], l.say, s.lang); made++; } catch (e) { problem = e.message; break; }
-    }
+    const k = clipKey(l.by, l.say);
+    if (!voices[l.by] || data.clips[k]) continue; // already saved (same voice, or not chosen this time)
+    log(`Voicebox: line ${i + 1} of ${s.lines.length}...`);
+    try { data.clips[k] = await speak(voices[l.by], l.say, s.lang); made++; } catch (e) { problem = e.message; break; }
     if ((size += data.clips[k].length) > 80e6) { delete data.clips[k]; problem = 'The story is too long for one voice file.'; break; }
   }
   if (!Object.keys(data.clips).length) throw new Error(problem || 'No voice was chosen.');
@@ -102,4 +126,4 @@ async function make(folder, choice, log) {
     message: `${made} new voice lines made, ${Object.keys(data.clips).length} ready.${problem ? ' Stopped: ' + problem + ' Press Make voices again to continue.' : ' Press Play.'}`
   };
 }
-module.exports = { list, make };
+module.exports = { list, make, clipKey, parseStatus };

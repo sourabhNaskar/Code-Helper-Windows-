@@ -28,7 +28,14 @@ module.exports = function (M) {
         await share().catch(e => M.log('Engine: could not copy keys: ' + e.message));
         ok(m);
       });
-      child.once('exit', () => { clearTimeout(timer); no(new Error('The engine stopped. ' + errors)); child = ready = info = null; });
+      child.once('exit', () => {
+        clearTimeout(timer);
+        no(new Error('The engine stopped. ' + errors));
+        child = ready = info = null;
+        // the engine screen points at the old port/password: close it, do not leave it stale
+        if (win && !win.isDestroyed()) win.destroy();
+        win = null;
+      });
     });
     ready.catch(e => { M.log('Engine: ' + e.message); child?.kill(); ready = null; });
     return ready;
@@ -58,16 +65,28 @@ module.exports = function (M) {
   }
 
   function fresh() {
-    return new Promise(ok => { child.once('message', m => ok(info.token = m.token)); child.postMessage('session'); });
+    // never hang forever: time out, and reject at once if the engine stops
+    return new Promise((ok, no) => {
+      if (!child || !info) return no(new Error('The engine is not running.'));
+      const c = child;
+      const done = fn => v => { clearTimeout(timer); c.removeListener('message', onMsg); c.removeListener('exit', onExit); fn(v); };
+      const onMsg = m => { if (m && typeof m.token === 'string' && m.token) done(ok)(info.token = m.token); };
+      const onExit = () => done(no)(new Error('The engine stopped.'));
+      const timer = setTimeout(() => done(no)(new Error('The engine did not answer in 10 seconds.')), 10000);
+      c.on('message', onMsg);
+      c.once('exit', onExit);
+      try { c.postMessage('session'); } catch (e) { done(no)(e); }
+    });
   }
-  ipcMain.handle('engineSession', e => (win && e.sender === win.webContents ? fresh() : ''));
+  ipcMain.handle('engineSession', e => (win && !win.isDestroyed() && e.sender === win.webContents ? fresh().catch(() => '') : ''));
 
   ipcMain.handle('engine', async () => {
     try {
       await start(); M.putKey('freellm', info.key); await share(); await fresh();
+      if (win && win.isDestroyed()) win = null;
       if (win) { win.show(); win.focus(); return 'Engine screen is open.'; }
       const origin = `http://127.0.0.1:${info.port}`;
-      const outside = url => { if (url.startsWith('https://')) shell.openExternal(url); };
+      const outside = url => { try { const u = new URL(url); if (u.protocol === 'https:' && !u.username && !u.password) shell.openExternal(u.href); } catch {} };
       win = new BrowserWindow({ width: 1200, height: 800, title: 'Free AI engine', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
         webPreferences: { preload: path.join(__dirname, 'engine-preload.js'), partition: 'persist:engine', additionalArguments: ['--engine-token=' + info.token] } });
       const wc = win.webContents;

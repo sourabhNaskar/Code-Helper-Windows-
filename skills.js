@@ -12,16 +12,16 @@ const SKILLS = [
 ];
 // Safety first, then the two best matching others, so instructions stay short for free AIs
 const pick = text => {
-  const found = SKILLS.filter(s => s.when.test(text));
+  const found = SKILLS.filter(s => s.when.test(String(text ?? '')));
   return [...found.filter(s => s.name === 'Safety'), ...found.filter(s => s.name !== 'Safety').sort((a, b) => rank(a) - rank(b))].slice(0, 3);
 };
 const ORDER = ['Bug fixing', 'Game making', 'App testing', 'Money and accounts', 'Office work', 'Screen design', 'Planning', 'Testing'];
 const rank = s => ORDER.indexOf(s.name);
 // your own skills: used when one of its words is in your message (no words = always)
-const mine = (list, text) => (list || []).filter(s => {
+const mine = (list, text) => (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object').filter(s => {
   const words = String(s.words || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
-  return !words.length || words.some(w => text.toLowerCase().includes(w));
+  return !words.length || words.some(w => String(text ?? '').toLowerCase().includes(w));
 }).slice(0, 3);
-const clean = list => (Array.isArray(list) ? list : []).slice(0, 20).map(s => ({ name: String(s.name || '').trim().slice(0, 40), words: String(s.words || '').slice(0, 200), text: String(s.text || '').trim().slice(0, 800) })).filter(s => s.name && s.text);
+const clean = list => (Array.isArray(list) ? list : []).slice(0, 20).filter(s => s && typeof s === 'object').map(s => ({ name: String(s.name || '').trim().slice(0, 40), words: String(s.words || '').slice(0, 200), text: String(s.text || '').trim().slice(0, 800) })).filter(s => s.name && s.text);
 const prompt = list => list.length ? '\n\nSkills for this job:\n' + list.map(s => '- ' + s.name + ': ' + s.text).join('\n') : '';
 module.exports = { SKILLS, pick, prompt, mine, clean };

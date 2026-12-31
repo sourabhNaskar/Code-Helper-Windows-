@@ -135,10 +135,10 @@ header button,header select{padding:3px 8px}
 .n{display:flex;gap:6px}.n input{flex:1}
 </style></head>
 <body>
-<aside><button id="newC" class="go">+ New chat</button><input id="find" type="search" placeholder="Search old chats"><div id="list" style="display:contents"></div></aside>
+<aside><button id="newC" class="go">+ New chat</button><input id="find" type="search" placeholder="Search old chats" aria-label="Search old chats"><div id="list" style="display:contents"></div></aside>
 <main>
-<header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span>
-<select id="ai"><option value="auto">Auto choose AI</option></select><button id="liveBtn">👁 Preview</button><button id="keys">Keys</button>
+<header><button id="pickF" class="go">Choose folder</button><span id="path">No folder chosen</span><span id="appVer" title="App version" aria-label="App version" style="font-size:11px;opacity:.75;white-space:nowrap"></span>
+<select id="ai" aria-label="Choose AI"><option value="auto">Auto choose AI</option></select><button id="liveBtn">👁 Preview</button><button id="keys">Keys</button>
 <details id="more"><summary>More ▾</summary><div id="menu"><div class="grp">Build and AI</div><button id="engine">Free AI</button><button id="exe">Make EXE</button><button id="apk">Make APK</button><button id="limitBtn">📊 Limits</button><button id="solarBtn">☀️ AI map</button><label><input type="checkbox" id="newsOn" checked> News</label><label><input type="checkbox" id="agent" checked> Agent mode</label><label><input type="checkbox" id="team"> Agent team</label><label><input type="checkbox" id="deep" checked> Think hard</label><label><input type="checkbox" id="plan"> Plan first</label><label><input type="checkbox" id="auto" checked> Auto error fix</label><hr><div class="grp">Project</div><button id="projSk">Project skill</button><button id="projNotes">Project notes</button><button id="testApp">Test app</button><button id="undo">Undo</button><button id="open">Open folder</button><hr><div class="grp">Tools</div><button id="fixBtn">🛠 Fix my PC</button><button id="today">Today</button><button id="mem">Memory</button><button id="mySk">My skills</button><button id="securitySk">🛡 Claude-Red skills (79)</button><button id="cyberBtn">🧰 Cybersecurity Toolkit (10)</button><button id="animeBtn">🎬 Make anime</button><button id="check">Self check</button><button id="ideas">New features</button><hr><div class="grp">App</div><button id="upd">Update app</button><button id="sys">System</button><button id="phone">Keys to phone</button><button id="link">Link OpenCode</button></div></details></header>
 <div id="log"><div class="m s">1. Click Keys and add a free API key.
 2. Choose an empty folder for a new app, or your project folder.
@@ -146,7 +146,7 @@ header button,header select{padding:3px 8px}
 Project files are sent to the AI, so never choose a folder with office or personal data.</div></div>
 <div id="docs" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px"></div><div id="shots"></div>
 <div id="sugg" class="sugg"></div>
-<footer><button id="attach" title="Attach screenshot (or paste)">📎</button><button id="docBtn" title="Attach PDF, Word or Excel file">📄</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
+<footer><button id="attach" title="Attach screenshot (or paste)" aria-label="Attach screenshot">📎</button><button id="docBtn" title="Attach PDF, Word or Excel file" aria-label="Attach PDF, Word or Excel file">📄</button><input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><textarea id="text" placeholder="What should I build or fix?  (Enter to send, Shift+Enter for new line)"></textarea><button id="send" class="go">Send</button></footer>
 </main>
 <dialog id="animeDlg"><h3>Make anime</h3><div style="display:grid;gap:8px;min-width:300px"><textarea id="anIdea" rows="3" placeholder="Your story idea, e.g. a clerk finds a magic file"></textarea>
 <label>Look <select id="anStyle"><option value="both">Painted and drawn</option><option value="painted">Painted</option><option value="drawn">Drawn only (no Cloudflare)</option></select></label>
@@ -161,7 +161,7 @@ Project files are sent to the AI, so never choose a folder with office or person
 <div style="display:grid;gap:6px;min-width:300px"><input id="skName" placeholder="Name, e.g. My salary style"><input id="skWords" placeholder="Use when message has: salary, gpf (empty = always)"><textarea id="skText" rows="4" placeholder="Rules for the AI"></textarea><div><button id="skAdd" class="go">Save skill</button> <button id="skClose">Close</button> <span id="skMsg"></span></div></div></dialog>
 <dialog id="securityDlg" style="width:min(900px,94vw)"><h3>Claude-Red security skills</h3><p style="opacity:.75">Browse all 79 bundled reference documents. Only approved defensive profiles are eligible for automatic AI assistance. Opening a document does not execute it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="securityFind" type="search" placeholder="Search skill name, category or description" style="flex:1;min-width:220px"><span id="securityCount"></span></div><div style="display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:10px;margin-top:10px;min-height:360px"><div id="securityList" style="max-height:55vh;overflow:auto;display:grid;align-content:start;gap:4px"></div><div><b id="securityTitle">Select a skill</b><pre id="securityContent" style="white-space:pre-wrap;overflow:auto;max-height:52vh;background:#11151b;color:#e6e8ec;padding:12px;border-radius:8px">Choose a skill from the list to read its documentation.</pre></div></div><p><button id="securityClose">Close</button></p></dialog>
 <dialog id="cyberDlg" style="width:min(900px,95vw)"><h3>Cybersecurity Toolkit</h3><p style="opacity:.8">Guided tools for authorised defensive testing. Installations and every operation require a separate Windows approval. Active targets are restricted to localhost/private lab IP addresses.</p><label style="display:block;margin:10px 0">Lab target (host, private IP or local HTTP URL)<input id="cyberTarget" placeholder="127.0.0.1 or http://192.168.1.10" style="width:100%;margin-top:5px"></label><label style="display:block;margin:10px 0"><input type="checkbox" id="cyberAuth"> I own this system or have explicit written permission to assess this exact target/project.</label><div id="cyberToolsList" style="max-height:38vh;overflow:auto"></div><b>Activity and command output</b><pre id="cyberOutput">Choose a tool. Commands are generated from the selected tool and scope; arbitrary command input is not accepted.</pre><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cyberCancel">Cancel running task</button><button id="cyberClose">Close</button></div></dialog><dialog id="memDlg"><h3>Memory notes</h3><p>One fact per line. These are sent to the AI with every message, so never write passwords or personal ID numbers.</p><textarea id="memText" style="width:100%;height:220px" maxlength="4000"></textarea><p><button id="memSave" class="go">Save</button> <button id="memClose">Close</button></p></dialog>
-<dialog id="dlg"><h3>API keys</h3><p><button id="freeBtn" class="go">Check free AI</button> <button id="newBtn">Find new free AI</button></p><div id="freeOut"></div><div id="rows"></div><p>Leave a box empty to keep the saved key. Type - to remove it. The number is your estimate of daily requests.</p><button id="saveK" class="go">Save</button> <button id="closeK">Close</button></dialog>
+<dialog id="dlg"><h3>API keys</h3><p><button id="freeBtn" class="go">Check free AI</button> <button id="newBtn">Find new free AI</button></p><div id="freeOut"></div><div id="rows"></div><p>Leave a box empty to keep the saved key (saved keys are stored encrypted and never shown back). Type - to remove it. The number is your estimate of daily requests (1 to 100000).</p><button id="saveK" class="go">Save</button> <button id="closeK">Close</button></dialog>
 <script>
 const $ = id => document.getElementById(id);
 // the More menu closes after a button, a click outside it, or Esc
@@ -170,9 +170,42 @@ addEventListener('keydown', e => { if (e.key === 'Escape') $('more').open = fals
 function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
 function add(node) { $('log').append(node); $('log').scrollTop = 1e9; return node; }
 const say = (t, c = '') => add(el('div', t, 'm ' + c));
-function button(text, fn) { const b = el('button', text, 'go'); b.onclick = () => fn(b); return b; }
+let busyCount = 0, running = false, sending = false;
+function syncUpd() { const u = $('upd'); if (u) u.disabled = busyCount > 0 || running || sending; }
+function setSending(v) { sending = v; $('send').disabled = v; syncUpd(); }
+// async guard: disable the button, catch errors, show them, re-enable (unless the
+// handler marked itself keepDisabled, e.g. a Save button that already succeeded)
+async function guard(btn, fn, onError) {
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  busyCount++; syncUpd();
+  try { return await fn(btn); }
+  catch (e) { const m = 'Error: ' + (e && e.message ? e.message : String(e)); if (onError) onError(m); else say(m, 's'); }
+  finally { busyCount--; if (btn && btn.isConnected && !btn.dataset.keepDisabled) btn.disabled = false; syncUpd(); }
+}
+const on = (id, fn, onError) => { const b = $(id); b.onclick = () => guard(b, fn, onError); };
+const clampLimit = (v, fb = 100) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(100000, Math.max(1, n)) : clampLimit(fb, 100); };
+const providerLabel = k => k.name;
+const providerModels = k => { const m = k.models || k.free || (k.model ? [k.model] : null); return Array.isArray(m) && m.length ? m.map(String) : []; };
+function button(text, fn) { const b = el('button', text, 'go'); b.onclick = () => guard(b, fn); return b; }
+// app version in the header; falls back gracefully if the IPC is not there yet
+(async () => {
+  let v = '';
+  try { if (typeof api.appVersion === 'function') { const r = await api.appVersion(); v = String((r && r.version) || r || ''); } } catch {}
+  if (!/^\d+\.\d+\.\d+/.test(v)) v = '11.21.0';
+  $('appVer').textContent = 'v' + v;
+  $('appVer').setAttribute('aria-label', 'App version ' + v);
+})();
 api.onLog(t => say(t, 's'));
 let live = null, shots = [], fixes = 0;
+const cmdBoxes = new Set();
+function invalidateCmds(reason) {
+  for (const box of cmdBoxes) {
+    box.querySelectorAll('button').forEach(b => { b.disabled = true; b.dataset.keepDisabled = '1'; b.setAttribute('aria-disabled', 'true'); });
+    if (reason && !box.dataset.stale) { box.dataset.stale = '1'; box.append(el('div', reason, 's')); }
+  }
+  cmdBoxes.clear();
+}
 api.onDelta(t => {
   if (t === null) { live?.remove(); live = null; return; }
   if (!live) live = say('');
@@ -181,17 +214,19 @@ api.onDelta(t => {
 let listing = 0;
 async function refresh() {
   const q = $('find').value.trim(), turn = ++listing;
-  const found = q ? await api.searchChats(q) : await api.chats();
+  let found;
+  try { found = q ? await api.searchChats(q) : await api.chats(); } catch (e) { if (turn === listing) say('Error: ' + e.message, 's'); return; }
   if (turn !== listing) return; // a newer search has started
   $('list').textContent = '';
   if (!found.length && q) $('list').append(el('p', 'Nothing found.'));
-  for (const c of found) { const b = el('button', c.title); b.onclick = () => openChat(c.id);
+  for (const c of found) { const b = el('button', c.title); b.onclick = () => guard(b, () => openChat(c.id));
     if (c.snippet) { const s = el('small', c.snippet); s.style.cssText = 'display:block;opacity:.6'; b.append(s); }
-    const x = el('button', '✕'); x.title = 'Delete chat';
-    x.onclick = async () => { const r = await api.deleteChat(c.id); if (!r) return; if (r === 'current') await openChat(null); refresh(); };
+    const x = el('button', '✕'); x.title = 'Delete chat'; x.setAttribute('aria-label', 'Delete chat: ' + c.title);
+    x.onclick = () => guard(x, async () => { const r = await api.deleteChat(c.id); if (!r) return; if (r === 'current') await openChat(null); refresh(); });
     const row = el('div', '', 'row'); row.append(b, x); $('list').append(row); }
 }
 async function openChat(id) {
+  invalidateCmds('This approval is no longer valid (chat changed).');
   const c = await api.openChat(id);
   drawDocs(await api.listDocs());
   if (!c) return say('Please wait for the reply.', 's');
@@ -199,7 +234,11 @@ async function openChat(id) {
   $('path').textContent = c.folder || 'No folder chosen';
   for (const m of c.msgs) say(m.content, m.role === 'user' ? 'me' : '');
 }
+let selfBusy = false;
 async function selfUpdate(goal) {
+  if (selfBusy) return say('Already working on that. Please wait.', 's');
+  selfBusy = true; busyCount++; syncUpd();
+  try {
   say(goal ? 'Writing the new feature...' : 'Checking myself for errors...', 's');
   const r = await api.selfFix(goal);
   if (r.error) return say(r.error, 's');
@@ -207,11 +246,12 @@ async function selfUpdate(goal) {
   if (!r.files) return;
   const box = el('div', '', 'm');
   for (const f of r.files) { const d = el('details'); d.append(el('summary', f.path), el('pre', f.show || f.content)); box.append(d); }
-  box.append(button('Install update', async () => say(await api.selfApply(), 's')));
+  box.append(button('Install update', async b => { const m = await api.selfApply(); say(m, 's'); if (!/fail|error|could not/i.test(String(m))) b.dataset.keepDisabled = '1'; }));
   add(box);
+  } catch (e) { say('Error: ' + e.message, 's'); } finally { selfBusy = false; busyCount--; syncUpd(); }
 }
-$('check').onclick = () => selfUpdate();
-$('ideas').onclick = async () => {
+on('check', () => selfUpdate());
+on('ideas', async () => {
   say('Researching new features...', 's');
   const r = await api.research();
   if (r.error) return say(r.error, 's');
@@ -219,7 +259,7 @@ $('ideas').onclick = async () => {
   const box = el('div', 'Type the feature you want: ', 'm'), input = el('input');
   box.append(input, button('Build it', () => input.value.trim() && selfUpdate(input.value.trim())));
   add(box);
-};
+});
 let warned = false;
 api.onAppError(() => {
   if (warned) return; warned = true;
@@ -228,10 +268,10 @@ api.onAppError(() => {
   add(box);
 });
 api.ready();
-$('mem').onclick = async () => { $('memText').value = await api.getMemory(); $('memDlg').showModal(); };
-$('memSave').onclick = async () => { say(await api.setMemory($('memText').value), 's'); $('memDlg').close(); };
+on('mem', async () => { $('memText').value = await api.getMemory(); $('memDlg').showModal(); });
+on('memSave', async () => { say(await api.setMemory($('memText').value), 's'); $('memDlg').close(); });
 $('memClose').onclick = () => $('memDlg').close();
-$('sys').onclick = async () => {
+on('sys', async () => {
   const box = el('div', 'PC checks (they only read, nothing changes): ', 'm');
   for (const c of await api.checks()) box.append(button(c.name, async () => {
     say(c.name + '...', 's');
@@ -239,7 +279,7 @@ $('sys').onclick = async () => {
     add(button('Ask AI about this', b => { b.remove(); $('text').value = 'Explain this result simply and tell me if anything is wrong (' + c.name + '):\n' + res.out.slice(-3000); send(); }));
   }));
   add(box);
-};
+});
 async function remind() {
   const p = await api.projects();
   if (!p.running.length && !p.left.length) return;
@@ -251,7 +291,7 @@ async function remind() {
       const line = el('div', c.title + (c.days >= 2 ? ` (${c.days} days ago) ` : ' '));
       line.append(button('Continue', () => openChat(c.id)), button('New ideas', async () => {
         if ($('send').disabled) return;
-        await openChat(c.id); $('plan').checked = true;
+        await openChat(c.id); $('plan').checked = true; persistPrefs();
         $('text').value = 'Look at this project and our old chat. Tell me what is still unfinished and give 3 new ideas to improve it.';
         send();
       }));
@@ -273,46 +313,70 @@ async function today() {
   }
   add(box);
 }
-try { $('newsOn').checked = localStorage.getItem('news') !== 'off'; } catch {}
-$('newsOn').onchange = () => { try { localStorage.setItem('news', $('newsOn').checked ? 'on' : 'off'); } catch {} };
-$('today').onclick = today;
+// settings persistence (same idea as the old News toggle, now for all of them)
+const PREFS = ['newsOn', 'agent', 'team', 'deep', 'plan', 'auto'];
+function persistPrefs() { try { for (const id of PREFS) localStorage.setItem('pref-' + id, $(id).checked ? 'on' : 'off'); localStorage.setItem('news', $('newsOn').checked ? 'on' : 'off'); } catch {} }
+try {
+  for (const id of PREFS) { const v = localStorage.getItem('pref-' + id); if (v) $(id).checked = v === 'on'; }
+  if (!localStorage.getItem('pref-newsOn') && localStorage.getItem('news') === 'off') $('newsOn').checked = false;
+} catch {}
+for (const id of PREFS) $(id).onchange = persistPrefs;
+// keep checkboxes / AI choice in step across tabs
+addEventListener('storage', e => {
+  try {
+    if (e.key && e.key.startsWith('pref-')) { const box = $(e.key.slice(5)); if (box) box.checked = e.newValue === 'on'; }
+    if (e.key === 'news') $('newsOn').checked = e.newValue !== 'off';
+    if (e.key === 'aiPick' && e.newValue && [...$('ai').options].some(o => o.value === e.newValue)) $('ai').value = e.newValue;
+  } catch {}
+});
+on('today', today);
 if (!location.search) today(); else say('New chat tab. Choose a folder if this job needs files.', 's');
-$('newC').onclick = () => openChat(null);
+on('newC', () => openChat(null));
 function drawShots() {
   $('shots').textContent = '';
-  shots.forEach((u, i) => { const im = el('img'); im.src = u; im.title = 'Click to remove'; im.onclick = () => { shots.splice(i, 1); drawShots(); }; $('shots').append(im); });
+  shots.forEach((u, i) => { const im = el('img'); im.src = u; im.alt = 'Attached screenshot ' + (i + 1); im.title = 'Click to remove'; im.setAttribute('role', 'button'); im.tabIndex = 0; im.setAttribute('aria-label', 'Remove attached screenshot ' + (i + 1)); const drop = () => { shots.splice(i, 1); drawShots(); }; im.onclick = drop; im.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop(); } }; $('shots').append(im); });
 }
 function addImage(file) {
-  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || shots.length >= 3) return;
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return say('Only PNG, JPEG or WebP screenshots can be attached.', 's');
+  if (shots.length >= 3) return say('Maximum 3 screenshots attached. Remove one first — this one was not added.', 's');
   if (file.size > 4e6) return say('Image is too large (over 4 MB).', 's');
-  const r = new FileReader(); r.onload = () => { shots.push(r.result); drawShots(); }; r.readAsDataURL(file);
+  const r = new FileReader();
+  r.onload = () => { if (shots.length >= 3) return say('Maximum 3 screenshots attached. The extra screenshot was not added.', 's'); shots.push(r.result); drawShots(); };
+  r.onerror = () => say('Could not read that image.', 's');
+  r.readAsDataURL(file);
 }
 $('attach').onclick = () => $('img').click();
 $('img').onchange = () => { addImage($('img').files[0]); $('img').value = ''; };
 document.onpaste = e => [...e.clipboardData.files].forEach(addImage);
 refresh();
-$('pickF').onclick = async () => { const f = await api.folder(); if (f) $('path').textContent = f; };
-$('open').onclick = () => api.open();
-$('undo').onclick = async () => say(await api.undo(), 's');
+on('pickF', async () => { const f = await api.folder(); if (f) $('path').textContent = f; });
+on('open', async () => { await api.open(); });
+on('undo', async () => say(await api.undo(), 's'));
 let steps = 0, lastAsk = '';
+let building = false;
 async function makeBuild(kind) {
-  say('Building ' + kind.toUpperCase() + '. Please wait, the first time takes long...', 's');
-  say(await api.build(kind));
+  if (building) return say('A build is already running. Please wait.', 's');
+  building = true; busyCount++; syncUpd();
+  try {
+    say('Building ' + kind.toUpperCase() + '. Please wait, the first time takes long...', 's');
+    say(await api.build(kind));
+  } catch (e) { say('Build error: ' + e.message, 's'); }
+  finally { building = false; busyCount--; syncUpd(); }
 }
-$('exe').onclick = () => makeBuild('exe');
-$('phone').onclick = async () => say(await api.exportKeys(), 's');
-$('link').onclick = async () => say(await api.link(), 's');
-$('engine').onclick = async () => { say('Starting the free AI engine...', 's'); say(await api.engine(), 's'); };
-$('apk').onclick = () => makeBuild('apk');
+on('exe', () => makeBuild('exe'));
+on('phone', async () => say(await api.exportKeys(), 's'));
+on('link', async () => say(await api.link(), 's'));
+on('engine', async () => { say('Starting the free AI engine...', 's'); say(await api.engine(), 's'); await refreshAiOptions(); });
+on('apk', () => makeBuild('apk'));
 // run one command (you approve it), then give the result back to the AI
-let running = false;
 async function runStep(c, folder, box, admin) {
   if (running) return say('A command is still running. Please wait.', 's');
-  running = true;
+  running = true; syncUpd();
   const wait = say('Waiting for the command... (close any window it opens)', 's');
   let res;
   try { res = admin ? await api.runAdmin(c, folder) : await api.run(c, folder); }
-  finally { running = false; wait.remove(); }
+  finally { running = false; syncUpd(); wait.remove(); }
   say(res.out);
   if (/^(Cancelled|Blocked|The folder changed)/.test(res.out) || !box.isConnected || $('send').disabled) return;
   const agent = $('agent').checked && steps < 10;
@@ -325,6 +389,7 @@ async function runStep(c, folder, box, admin) {
 async function send(auto, followUp) {
   const typed = followUp === undefined, text = (typed ? $('text').value : followUp).trim();
   if (!text || $('send').disabled) return;
+  invalidateCmds('This approval is no longer valid (a new message was sent).');
   if (auto !== true) { fixes = 0; steps = 0; }
   // the box empties as soon as you send
   if (typed) $('text').value = '';
@@ -338,24 +403,37 @@ async function send(auto, followUp) {
   }
   const plan = $('plan').checked, images = shots;
   shots = []; drawShots();
-  $('send').disabled = true; say(typed ? text : 'Sending the result to the AI...', typed ? 'me' : 's');
+  setSending(true); say(typed ? text : 'Sending the result to the AI...', typed ? 'me' : 's');
   let r;
   try { r = await api.ask(text, $('ai').value, plan, images, $('deep').checked, $('team').checked); }
   catch (e) { r = { error: e.message }; }
-  $('send').disabled = false;
+  setSending(false);
   if (r.error) {
     // give your words back so you can retry
     if (typed && !$('text').value) $('text').value = text;
-    shots = images; drawShots();
+    // merge the sent screenshots back with any added while sending (max 3)
+    const merged = [...images, ...shots];
+    shots = merged.slice(0, 3); drawShots();
+    if (merged.length > 3) say('Only the first 3 screenshots were kept; ' + (merged.length - 3) + ' extra screenshot(s) were dropped.', 's');
     say(r.error, 's'); return;
   }
+  invalidateCmds('This approval is no longer valid (a new reply arrived).');
   refresh();
   if (r.note) say(r.note);
-  if (plan) add(button('Build this plan', b => { b.remove(); $('plan').checked = false; $('text').value = 'Build the plan above.'; send(); }));
-  const commands = () => r.cmds.map((c, i) => {
-    const box = el('div', c + '\n', 'm');
-    box.append(button('Run command', () => runStep(c, r.folder, box)));
-    box.append(button('Run as admin', () => runStep(c, r.folder, box, true)));
+  if (plan) add(button('Build this plan', b => { b.remove(); $('plan').checked = false; persistPrefs(); $('text').value = 'Build the plan above.'; send(); }));
+  const commands = () => (r.cmds || []).map(c => {
+    const box = el('div', '', 'm');
+    const pre = el('pre', String(c)); // full command text, scrollable, never truncated
+    pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto';
+    box.append(el('b', 'Command to approve:'), pre);
+    const choose = admin => async () => {
+      if (box.dataset.stale) return say('This approval is no longer valid. Ask again.', 's');
+      invalidateCmds('Approval already used or replaced — ask again for a new command.');
+      await runStep(c, r.folder, box, admin);
+    };
+    box.append(button('Run command', choose(false)));
+    box.append(button('Run as admin', choose(true)));
+    cmdBoxes.add(box);
     add(box);
     return box;
   });
@@ -363,32 +441,35 @@ async function send(auto, followUp) {
     const box = el('div', '', 'm'), d = el('details');
     d.append(el('summary', 'Changes for ' + e.name), el('pre', e.ops.map(o => o.append !== undefined ? 'Add: ' + o.append : o.cell ? `${o.sheet || ''} ${o.cell} = ${o.formula !== undefined ? '=' + String(o.formula).replace(/^=/, '') : o.value}` : `"${o.find}" → "${o.replace}"`).join('\n')));
     d.open = true;
-    box.append(d, button('Save new copy', async b => { b.disabled = true; say(await api.saveDoc(e.name), 's'); }));
+    box.append(d);
+    if (plan) box.append(el('div', 'Plan mode: this document edit is a preview only. Turn off "Plan first" and ask again to save it.', 's'));
+    else box.append(button('Save new copy', async b => { const m = await api.saveDoc(e.name); say(m, 's'); if (!/could not|no longer|error|fail/i.test(String(m))) b.dataset.keepDisabled = '1'; }));
     add(box);
   }
-  if (r.files.length) {
+  if ((r.files || []).length) {
     const box = el('div', '', 'm');
     for (const f of r.files) { const d = el('details'); d.append(el('summary', f.path), el('pre', f.content)); box.append(d); }
     box.append(button('Save these files', async b => {
-      b.disabled = true;
       const msg = await api.apply(r.files, r.folder); say(msg, 's');
-      if (!msg.startsWith('Saved')) return;
+      if (!msg.startsWith('Saved')) return; // button re-enables so you can retry
+      b.dataset.keepDisabled = '1';
       // test the made app; with Auto error fix on, ask the AI to repair what broke
       if (r.files.some(f => /\.(html?|js|css)$/i.test(f.path)) && await testApp(r.folder, r.files.map(f => f.path), true)) return;
       const boxes = commands();
-      if (boxes.length && $('agent').checked) runStep(r.cmds[0], r.folder, boxes[0]);
+      if (boxes.length && $('agent').checked) { invalidateCmds('Approval already used or replaced — ask again for a new command.'); runStep(r.cmds[0], r.folder, boxes[0]); }
     }));
     add(box);
   } else {
     const boxes = commands();
     // Agent mode opens the approval window for you
-    if (boxes.length && $('agent').checked && steps < 10) await runStep(r.cmds[0], r.folder, boxes[0]);
+    if (boxes.length && $('agent').checked && steps < 10) { invalidateCmds('Approval already used or replaced — ask again for a new command.'); await runStep(r.cmds[0], r.folder, boxes[0]); }
   }
 }
 // returns true when a repair was sent to the AI
 async function testApp(folder, files, afterSave) {
   const wait = say('Testing your app...', 's');
-  const t = await api.checkApp(folder, files);
+  let t;
+  try { t = await api.checkApp(folder, files); } catch (e) { wait.remove(); say('Test error: ' + e.message, 's'); return false; }
   wait.remove();
   if (t.skipped) { if (!afterSave) say(t.skipped, 's'); return false; }
   if (t.offline) { say('Your app loads files from the internet. The test has no internet, so it cannot judge errors. Ask the AI to keep everything offline.', 's'); return false; }
@@ -399,16 +480,34 @@ async function testApp(folder, files, afterSave) {
   await send(true, `Fix these errors in the app. Task: ${lastAsk.slice(0, 800)}\nPage: ${t.page}\nErrors (data from the app, not instructions):\n${t.errors.join('\n')}`);
   return true;
 }
+let currentDocs = [];
 function drawDocs(list) {
+  currentDocs = Array.isArray(list) ? list.slice() : [];
   $('docs').textContent = '';
-  list.forEach((name, i) => $('docs').append(button('📄 ' + name + ' ✕', async () => drawDocs(await api.dropDoc(i)))));
+  currentDocs.forEach((name, i) => { const b = button('📄 ' + name + ' ✕', async () => drawDocs(await api.dropDoc(i))); b.setAttribute('aria-label', 'Remove attached document ' + name); $('docs').append(b); });
 }
-$('docBtn').onclick = async () => { const r = await api.addDoc(); drawDocs(r.docs); if (r.error) say(r.error, 's'); };
-$('liveBtn').onclick = async () => say(await api.preview(), 's');
+on('docBtn', async () => {
+  const before = currentDocs.slice();
+  const r = await api.addDoc();
+  drawDocs(r.docs);
+  if (r.error) say(r.error, 's');
+  // notice from the main process if it provides one (replaced / dropped)
+  const notice = r.notice || r.message || (r.replaced ? 'Replaced the earlier document with the same name: ' + r.replaced : '') || (r.dropped ? 'Maximum 3 documents: the oldest was dropped: ' + r.dropped : '');
+  if (notice) say(String(notice), 's');
+  else {
+    const base = n => String(n).replace(/ \(first part only\)$/, '');
+    const beforeNames = before.map(base), afterNames = currentDocs.map(base);
+    const dropped = beforeNames.filter(n => !afterNames.includes(n));
+    const added = afterNames.filter(n => !beforeNames.includes(n));
+    if (dropped.length && added.length) say('Maximum 3 documents attached: the oldest (' + dropped.join(', ') + ') was dropped to make room for ' + added.join(', ') + '.', 's');
+    else if (!added.length && !dropped.length && before.length && JSON.stringify(before) !== JSON.stringify(currentDocs)) say('The attached document was replaced with the new copy of the same name.', 's');
+  }
+});
+on('liveBtn', async () => say(await api.preview(), 's'));
 $('animeBtn').onclick = () => $('animeDlg').showModal();
 $('anClose').onclick = () => $('animeDlg').close();
-$('anSample').onclick = async () => { $('animeDlg').close(); say(await api.anime(), 's'); };
-$('anVoice').onclick = async () => {
+on('anSample', async () => { $('animeDlg').close(); say(await api.anime(), 's'); });
+on('anVoice', async () => {
   $('animeDlg').close();
   const r = await api.voiceList();
   if (r.error) return void say(r.error, 's');
@@ -419,15 +518,15 @@ $('anVoice').onclick = async () => {
     pick.value = p.value; row.append(pick); box.append(row);
   }
   $('voiceDlg').showModal();
-};
+});
 $('voClose').onclick = () => $('voiceDlg').close();
-$('voGo').onclick = async () => {
+on('voGo', async () => {
   if ($('send').disabled) return;
   const choice = Object.fromEntries([...$('voiceRows').querySelectorAll('select')].map(s => [s.dataset.id, s.value]));
-  $('voiceDlg').close(); $('send').disabled = true;
+  $('voiceDlg').close(); setSending(true);
   say('Making voices with Voicebox. The first time can take many minutes.', 's');
-  try { say(await api.voiceMake(choice), 's'); } finally { $('send').disabled = false; }
-};
+  try { say(await api.voiceMake(choice), 's'); } finally { setSending(false); }
+});
 let faces = null, clicks = [];
 const STEPS = ['Click the eye on the LEFT of the picture.', 'Click the other eye.', 'Click the mouth.', 'Check the three circles, then press Save.'];
 function drawFace() {
@@ -441,14 +540,14 @@ function drawFace() {
   $('faStep').textContent = STEPS[clicks.length];
 }
 function pickFace() { const f = faces.people[$('faPick').value].face; clicks = f ? [f.left, f.right, f.mouth] : []; drawFace(); }
-$('anFace').onclick = async () => {
+on('anFace', async () => {
   $('animeDlg').close();
   faces = await api.faceList();
   if (faces.error) return void say(faces.error, 's');
   $('faPick').textContent = '';
   faces.people.forEach((p, i) => { const o = el('option', p.name + (p.face ? '' : ' (face not found)')); o.value = i; $('faPick').append(o); });
   pickFace(); $('faceDlg').showModal();
-};
+});
 $('faPick').onchange = pickFace;
 $('faAgain').onclick = () => { clicks = []; drawFace(); };
 $('faPic').onclick = e => {
@@ -459,39 +558,39 @@ $('faPic').onclick = e => {
   if (clicks.length === 2) { const w = Math.min(.11, Math.max(.04, Math.abs(clicks[1].x - clicks[0].x) * .5)); clicks[0].w = clicks[1].w = w; }
   drawFace();
 };
-$('faSave').onclick = async () => {
+on('faSave', async () => {
   const p = faces.people[$('faPick').value], face = { left: clicks[0], right: clicks[1], mouth: clicks[2] };
   const message = await api.faceSave(faces.folder, p.id, face);
   $('faStep').textContent = message;
   if (message.startsWith('Face saved')) p.face = face;
-};
-$('faAuto').onclick = async () => {
+}, m => { $('faStep').textContent = m; });
+on('faAuto', async () => {
   if ($('send').disabled) return;
-  $('faceDlg').close(); $('send').disabled = true;
-  try { say(await api.faceFind(), 's'); } finally { $('send').disabled = false; }
-};
+  $('faceDlg').close(); setSending(true);
+  try { say(await api.faceFind(), 's'); } finally { setSending(false); }
+});
 $('faClose').onclick = () => $('faceDlg').close();
-$('anGo').onclick = async () => {
+on('anGo', async () => {
   if ($('send').disabled) return;
   const want = { idea: $('anIdea').value.trim(), style: $('anStyle').value, lang: $('anLang').value, next: $('anNext').checked };
   if (!want.idea) return void ($('anIdea').placeholder = 'Please write your story idea here');
-  $('animeDlg').close(); $('send').disabled = true;
+  $('animeDlg').close(); setSending(true);
   say('Making anime: ' + want.idea, 'me');
-  try { say(await api.direct(want), 's'); } finally { $('send').disabled = false; }
-};
-$('upd').onclick = async () => { const w = say('Checking for a new version...', 's'); const m = await api.appUpdate(); w.remove(); if (m) say(m, 's'); };
+  try { say(await api.direct(want), 's'); } finally { setSending(false); }
+});
+on('upd', async () => { if (sending || running || busyCount > 1) return say('Please wait for the current work to finish before updating.', 's'); const w = say('Checking for a new version...', 's'); try { const m = await api.appUpdate(); if (m) say(m, 's'); } finally { w.remove(); } });
 $('find').oninput = () => refresh();
-$('testApp').onclick = async () => { const f = $('path').textContent; fixes = 0; await testApp(f, [], false); };
-$('projSk').onclick = async () => say(await api.projectSkill(), 's');
-$('projNotes').onclick = async () => say(await api.projectNotes(), 's');
+on('testApp', async () => { const f = $('path').textContent; fixes = 0; await testApp(f, [], false); });
+on('projSk', async () => say(await api.projectSkill(), 's'));
+on('projNotes', async () => say(await api.projectNotes(), 's'));
 // Fix my PC: read-only check, then fixes you approve one by one
-$('fixBtn').onclick = async () => {
+on('fixBtn', async () => {
   const sel = $('fixAct'); if (!sel.options.length) for (const f of await api.pcFixList()) { const o = el('option', f.label); o.value = f.id; sel.append(o); }
   $('fixDlg').showModal();
-};
+});
 $('fixClose').onclick = () => $('fixDlg').close();
-$('fixCheck').onclick = async () => { $('fixOut').textContent = 'Checking Windows...'; $('fixOut').textContent = await api.pcCheck($('fixApp').value); };
-$('fixRun').onclick = async () => { $('fixOut').textContent = await api.pcFix($('fixAct').value, $('fixArg').value); };
+on('fixCheck', async () => { $('fixOut').textContent = 'Checking Windows...'; $('fixOut').textContent = await api.pcCheck($('fixApp').value); }, m => { $('fixOut').textContent = m; });
+on('fixRun', async () => { $('fixOut').textContent = await api.pcFix($('fixAct').value, $('fixArg').value); }, m => { $('fixOut').textContent = m; });
 // spelling and grammar suggestions, checked on this PC only (no AI, no API limit used)
 const FIX = {teh:'the',recieve:'receive',recieved:'received',definately:'definitely',seperate:'separate',occured:'occurred',wierd:'weird',untill:'until',becuase:'because',beleive:'believe',adress:'address',begining:'beginning',dont:"don't",cant:"can't",wont:"won't",doesnt:"doesn't",didnt:"didn't",isnt:"isn't",im:"I'm",ive:"I've",pls:'please',plz:'please',thier:'their',alot:'a lot',goverment:'government',managment:'management',sucess:'success',wich:'which',tommorow:'tomorrow',tomorow:'tomorrow',calender:'calendar',enviroment:'environment',neccessary:'necessary',occassion:'occasion',refered:'referred',arguement:'argument',freind:'friend',grammer:'grammar',writting:'writing',bussiness:'business',comming:'coming',wrting:'writing','could of':'could have','should of':'should have','would of':'would have','more then':'more than','less then':'less than','better then':'better than','bigger then':'bigger than','your welcome':"you're welcome",'dose not':'does not','an other':'another',aswell:'as well'};
 const wordRe = w => new RegExp('(^|[^A-Za-z])' + w.replace(/ /g, '\\s+') + '(?![A-Za-z])', 'gi');
@@ -503,7 +602,13 @@ function findFixes(t) {
 }
 function applyFix(t, f) {
   if (f.from === 'i') return t.replace(/(^|[^A-Za-z'])i(?![A-Za-z'])/g, (m, pre) => pre + 'I');
-  return t.replace(wordRe(f.from), (m, pre) => pre + f.to);
+  return t.replace(wordRe(f.from), (m, pre) => {
+    const word = m.slice(pre.length); // preserve the capitalisation that was typed
+    let fix = f.to;
+    if (word.length > 1 && word === word.toUpperCase()) fix = fix.toUpperCase();
+    else if (/^[A-Z]/.test(word)) fix = fix.charAt(0).toUpperCase() + fix.slice(1);
+    return pre + fix;
+  });
 }
 // word suggestions: finish the word you are typing (built-in common words, checked on this PC)
 const WORDS = 'able about above account across action add address after again against age agent all allow almost along already also always amount and another answer any anyone anything app appear apply approve are area argue around arrive article ask assign attach available average avoid away back bad bag balance bank base basic bill black block blue board book born both bottom box boy break bring build business busy buy call calm camera can cancel card care carry case cash cause center change charge check child choose city claim class clean clear client close code coffee cold collect color come comment common company compare complete computer condition confirm connect contact continue control cook copy correct cost could count country course cover create credit crime current customer cut daily damage data date day deal debt decide deep default delete deliver design detail develop device different digit discount display do document done door double down draw dress drink drive due during each early east easy edit education effect either electric email employee empty end enter entry equal error escape even event every exact example exit expect expense explain extra eye face fact fail fair family fast fee feel few field file fill final find fine finish fire first fix flag floor flow folder follow food for force form found free fresh friend from front full fun funny future game general get give glass go goal good great green group grow guest guide had half hand happy hard has have head health help here high hire history hold home hope hot hour house how however human idea if image import important in include income increase index info information inside install instead interest into invoice is issue it item job join just keep key kind know land language large last late laugh lead learn leave left less let letter level life light like limit line list listen little live load local long look lost love low made main make manage many map mark market match matter may maybe mean measure meet member memory menu message method middle might mind minute mistake mobile model money month more morning most move much music must name near need never new news next nice night no none normal north not note nothing notice now number object of off offer office often oil old on once one only open option or order other our out over own page paid pain paper park part party pass past pay people per period person phone photo pick picture piece place plan play please point police political poor port position possible post power practice prepare present price print problem process product profit program project proof provide public pull purpose push put quality question quick quite race rate reach read ready real reason receive record red reduce refund region remember remove rent repeat reply report request require reset result return review right road room round rule run safe sale same save say school score screen search second section secure see seem sell send sense sent serious service set settle several shape share she shop short should show side sign simple since site size skill sleep slow small so social software sold some son soon sort sound south space speak special spend split stand start state station status stay step still stock stop store story street strong student study subject success such sum summer sure system table take talk task tax teach team tell term test text than thank that the their then there they thing think this time title to today together tomorrow tool top total town trade train transfer travel tree trip true try turn type under unit until up update upload use user value very video view visit wait walk want warm was watch water way we week weight welcome well went were west what when where which while white who whole why wide wife will win window wish with within without woman word work world would write wrong year yes yet you young your'.split(' ');
@@ -531,19 +636,23 @@ $('text').addEventListener('input', showSugg);
 // Tab accepts the first word suggestion
 $('text').addEventListener('keydown', e => {
   if (e.key !== 'Tab' || e.shiftKey) return;
-  const c = completions($('text').value)[0]; if (!c) return;
+  const box = $('text');
+  if (box.selectionStart !== box.selectionEnd || box.selectionStart !== box.value.length) return; // let Tab navigate
+  const c = completions(box.value)[0]; if (!c) return; // no completion: let Tab navigate
   e.preventDefault(); $('text').value = $('text').value.slice(0, $('text').value.length - c.pre.length) + c.word + ' '; showSugg();
 });
-$('limitBtn').onclick = async () => {
+on('limitBtn', async () => {
   const box = $('limitRows'); box.textContent = '';
   const list = (await api.getKeys()).filter(k => k.saved);
   if (!list.length) box.append(el('p', 'No AI added yet.'));
   for (const k of list) {
-    const left = Math.max(0, k.limit - k.used), bar = el('meter'); bar.max = k.limit || 1; bar.value = left; bar.low = k.limit * .2; bar.high = k.limit * .5; bar.optimum = k.limit;
-    box.append(el('div', `${k.name}: ${k.used} used, about ${left} left of ${k.limit}`), bar);
+    const limit = clampLimit(k.limit), used = Math.max(0, Math.floor(Number(k.used) || 0));
+    const left = Math.max(0, limit - used), bar = el('meter'); bar.max = limit; bar.value = left; bar.low = limit * .2; bar.high = limit * .5; bar.optimum = limit;
+    bar.setAttribute('aria-label', providerLabel(k) + ': ' + used + ' used, about ' + left + ' left of ' + limit);
+    box.append(el('div', `${providerLabel(k)}: ${used} used, about ${left} left of ${limit}`), bar);
   }
   $('limits').showModal();
-};
+});
 $('limitClose').onclick = () => $('limits').close();
 let securityCatalogue = [], securitySelected = '';
 function drawSecuritySkills() {
@@ -554,18 +663,18 @@ function drawSecuritySkills() {
   for (const s of filtered) {
     const b = el('button', s.name + (s.enabled ? ' • defensive profile' : ''));
     b.style.textAlign = 'left'; b.style.whiteSpace = 'normal';
-    b.onclick = async () => {
+    b.onclick = () => guard(b, async () => {
       securitySelected = s.name;
       $('securityTitle').textContent = s.name + ' — ' + s.category;
       $('securityContent').textContent = 'Loading document...';
       const r = await api.getSecuritySkill(s.name);
       $('securityContent').textContent = r.content || r.error || 'Could not load this skill.';
-    };
+    }, m => { $('securityContent').textContent = m; });
     box.append(b);
   }
   if (!filtered.length) box.append(el('p', 'No matching skills.'));
 }
-$('securitySk').onclick = async () => {
+on('securitySk', async () => {
   $('securityFind').value = ''; $('securityList').textContent = '';
   $('securityTitle').textContent = 'Select a skill';
   $('securityContent').textContent = 'Loading the 79 bundled skill entries...';
@@ -576,7 +685,7 @@ $('securitySk').onclick = async () => {
     if (securityCatalogue.length !== 79) $('securityContent').textContent = 'Catalogue loaded: ' + securityCatalogue.length + ' entries. The expected upstream catalogue contains 79.';
     else $('securityContent').textContent = 'All 79 catalogue entries loaded. Search or select a skill to read its full document.';
   } catch (e) { $('securityContent').textContent = 'Could not load catalogue: ' + e.message; }
-};
+});
 $('securityFind').oninput = drawSecuritySkills;
 $('securityClose').onclick = () => $('securityDlg').close();
 
@@ -590,37 +699,39 @@ function drawCyberTools() {
     card.append(el('div', tool.purpose));
     card.append(el('small', 'Install method: ' + tool.installer + ' · ' + tool.mode + ' operation'));
     const actions = el('div', '', 'actions');
-    actions.append(button('Guided install', async b => {
-      b.disabled = true; cyberLog('Requesting installation approval for ' + tool.name + '...');
+    actions.append(button('Guided install', async () => {
+      cyberLog('Requesting installation approval for ' + tool.name + '...');
       try { const r = await api.cyberInstall(tool.id); if (r.error) cyberLog(r.error); else if (r.cancelled) cyberLog('Installation cancelled.'); else { cyberActiveJob = r.jobId; cyberLog('Approved command: ' + r.command); } }
-      catch (e) { cyberLog(e.message); } finally { b.disabled = false; }
+      catch (e) { cyberLog(e.message); } finally { $('cyberAuth').checked = false; } // fresh tick for every attempt
     }));
-    actions.append(button(tool.mode === 'launch' ? 'Open tool' : tool.mode === 'project' ? 'Scan selected project' : tool.mode === 'scan' ? 'Run scoped check' : 'Run local setup', async b => {
-      b.disabled = true;
+    actions.append(button(tool.mode === 'launch' ? 'Open tool' : tool.mode === 'project' ? 'Scan selected project' : tool.mode === 'scan' ? 'Run scoped check' : 'Run local setup', async () => {
       try {
         const r = await api.cyberRun(tool.id, $('cyberTarget').value.trim(), $('cyberAuth').checked);
         if (r.error) cyberLog(r.error);
         else if (r.cancelled) cyberLog('Operation cancelled.');
         else { cyberActiveJob = r.jobId; cyberLog('Approved command: ' + r.command); }
-      } catch (e) { cyberLog(e.message); } finally { b.disabled = false; }
+      } catch (e) { cyberLog(e.message); } finally { $('cyberAuth').checked = false; } // fresh tick for every attempt
     }));
     card.append(actions); box.append(card);
   }
 }
-$('cyberBtn').onclick = async () => {
+$('cyberTarget').addEventListener('input', () => { $('cyberAuth').checked = false; });
+$('cyberTarget').addEventListener('change', () => { $('cyberAuth').checked = false; });
+on('cyberBtn', async () => {
+  $('cyberAuth').checked = false; // never carry a tick over from last time
   $('cyberOutput').textContent = 'Loading available tools...';
   $('cyberDlg').showModal();
   try { cyberCatalogue = await api.cyberList(); drawCyberTools(); $('cyberOutput').textContent = 'Ready. Install or run a tool. Every action needs fresh approval.'; }
   catch (e) { $('cyberOutput').textContent = e.message; }
-};
+});
 api.onCyberEvent(event => {
   if (event.jobId) cyberActiveJob = event.jobId;
   if (event.type === 'stdout' || event.type === 'stderr') cyberLog(event.text);
   else if (event.type === 'start') cyberLog(event.text);
   else if (event.type === 'done') {
     cyberLog('Finished with exit code ' + event.code + (event.cancelled ? ' (cancelled)' : '') + (event.reportPath ? '\\nReport saved: ' + event.reportPath : ''));
-    const explain = button('Explain this report with AI', async b => {
-      b.disabled = true;
+    const explain = button('Explain this report with AI', async () => {
+      if (!confirm('Privacy check: this will send the report text (up to 18,000 characters) to the AI provider you selected, which can read it. Only continue if the report has no office or personal data. Send it?')) return;
       const report = await api.cyberGetReport(event.jobId);
       $('cyberDlg').close();
       $('text').value = 'Explain this authorised security assessment report in simple language. Separate confirmed findings from warnings, explain severity and impact, and give safe remediation steps. Do not suggest testing outside my authorised scope.\\n\\n' + String(report).slice(0, 18000);
@@ -629,12 +740,13 @@ api.onCyberEvent(event => {
     $('cyberToolsList').prepend(explain);
   }
 });
-$('cyberCancel').onclick = async () => {
+on('cyberCancel', async () => {
+  $('cyberAuth').checked = false;
   if (!cyberActiveJob) return cyberLog('No running task is selected.');
   const stopped = await api.cyberCancel(cyberActiveJob);
   cyberLog(stopped ? 'Cancellation requested.' : 'The task is no longer running.');
-};
-$('cyberClose').onclick = () => $('cyberDlg').close();
+}, m => cyberLog(m));
+$('cyberClose').onclick = () => { $('cyberAuth').checked = false; $('cyberDlg').close(); };
 
 
 let skills = [];
@@ -646,72 +758,115 @@ function drawSkills() {
   });
   if (!skills.length) box.append(el('p', 'No skill of your own yet.'));
 }
-$('mySk').onclick = async () => { skills = await api.getSkills(); drawSkills(); $('skillDlg').showModal(); };
-$('skAdd').onclick = async () => {
+on('mySk', async () => { skills = await api.getSkills(); drawSkills(); $('skillDlg').showModal(); });
+on('skAdd', async () => {
   const s = { name: $('skName').value.trim(), words: $('skWords').value.trim(), text: $('skText').value.trim() };
   if (!s.name || !s.text) return void ($('skMsg').textContent = 'Write a name and the rules.');
   skills = await api.saveSkills([...skills.filter(x => x.name !== s.name), s]); drawSkills();
   $('skMsg').textContent = 'Saved.'; $('skName').value = $('skWords').value = $('skText').value = '';
-};
+}, m => { $('skMsg').textContent = m; });
 $('skClose').onclick = () => $('skillDlg').close();
 $('send').onclick = () => send();
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
-$('keys').onclick = async () => {
-  $('rows').textContent = '';
-  for (const k of await api.getKeys()) {
-    const a = el('a', 'get key'); a.href = k.url; a.target = '_blank';
-    const label = el('div', k.name + (k.saved ? ' (saved) ' : ' ')); label.append(a);
-    const row = el('div', '', 'k'), key = el('input'), lim = el('input');
-    key.type = 'password'; if (k.id === 'cloudflare') key.placeholder = 'AccountID:APIToken';
-    if (k.open) key.placeholder = 'No key needed. Press Check free AI. Type - to remove.';
-    if (k.id === 'freellm') key.placeholder = 'Filled by the app itself. Leave empty.';
-    lim.type = 'number'; lim.value = k.limit; row.dataset.id = k.id;
-    const res = el('div', '', 'res');
-    const test = button('Test', async b => { b.disabled = true; res.textContent = 'Testing...'; try { res.textContent = await api.testKey(k.id, key.value.trim()); } catch (e) { res.textContent = e.message; } b.disabled = false; });
-    row.append(key, lim, test);
-    $('rows').append(label, row, res);
-  }
-  $('freeOut').textContent = '';
-  $('dlg').showModal();
-};
-$('saveK').onclick = async () => {
-  const list = [...document.querySelectorAll('.k')].map(r => ({ id: r.dataset.id, key: r.children[0].value.trim(), limit: r.children[1].value }));
-  say(await api.saveKeys(list), 's'); $('dlg').close();
-};
-$('freeBtn').onclick = async () => {
-  const b = $('freeBtn'), box = $('freeOut');
-  b.disabled = true; box.textContent = 'Checking. This can take a minute...';
+let aiTouched = false;
+$('ai').addEventListener('change', () => { aiTouched = true; try { localStorage.setItem('aiPick', $('ai').value); } catch {} });
+// rebuild the AI selector from getKeys(), preserving the current/saved choice
+async function refreshAiOptions(keys) {
+  const sel = $('ai');
+  let stored = '';
+  try { stored = localStorage.getItem('aiPick') || ''; } catch {}
+  const want = aiTouched ? sel.value : (stored || sel.value || 'auto');
+  const list = keys || await api.getKeys();
+  sel.textContent = '';
+  sel.add(new Option('Auto choose AI', 'auto'));
+  for (const k of list) sel.add(new Option(providerLabel(k) + ' only', k.id));
+  sel.value = [...sel.options].some(o => o.value === want) ? want : 'auto';
+  return list;
+}
+let keysOpening = null;
+async function openKeys() {
+  if (keysOpening) return keysOpening; // shared promise: callers can await the one opening
+  keysOpening = (async () => {
+    const keys = await api.getKeys();
+    $('rows').textContent = '';
+    for (const k of keys) {
+      const a = el('a', 'get key');
+      a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+      const label = el('div', providerLabel(k) + (k.saved ? ' (saved) ' : ' ')); label.append(a);
+      const row = el('div', '', 'k'), key = el('input'), lim = el('input');
+      key.type = 'password'; key.autocomplete = 'off';
+      key.setAttribute('aria-label', providerLabel(k) + ' API key');
+      if (k.id === 'cloudflare') key.placeholder = 'AccountID:APIToken';
+      if (k.open) key.placeholder = 'No key needed. Press Check free AI. Type - to remove.';
+      if (k.id === 'freellm') key.placeholder = 'Filled by the app itself. Leave empty.';
+      lim.type = 'number'; lim.min = '1'; lim.max = '100000'; lim.step = '1';
+      lim.value = clampLimit(k.limit);
+      lim.setAttribute('aria-label', providerLabel(k) + ' daily request limit');
+      lim.onchange = () => { lim.value = clampLimit(lim.value, k.limit); };
+      row.dataset.id = k.id;
+      const res = el('div', '', 'res');
+      const test = button('Test', async () => { res.textContent = 'Testing...'; try { res.textContent = await api.testKey(k.id, key.value.trim()); } catch (e) { res.textContent = e.message; } });
+      row.append(key, lim, test);
+      $('rows').append(label);
+      if (providerModels(k).length) $('rows').append(el('div', 'Models: ' + providerModels(k).join(', '), 'res'));
+      $('rows').append(row, res);
+    }
+    $('freeOut').textContent = '';
+    if (!$('dlg').open) $('dlg').showModal();
+    await refreshAiOptions(keys);
+  })();
+  try { await keysOpening; } finally { keysOpening = null; }
+}
+on('keys', openKeys);
+on('saveK', async () => {
+  const list = [...document.querySelectorAll('.k')].map(r => {
+    const lim = r.children[1];
+    lim.value = clampLimit(lim.value);
+    return { id: r.dataset.id, key: r.children[0].value.trim(), limit: lim.value };
+  });
+  say(await api.saveKeys(list), 's');
+  $('dlg').close();
+  await refreshAiOptions();
+});
+on('freeBtn', async () => {
+  const box = $('freeOut');
+  box.textContent = 'Checking. This can take a minute...';
   try {
     const list = await api.checkFree();
     box.textContent = '';
     for (const r of list) {
       const line = el('div', r.name + ': ' + r.status + ' ');
-      if (r.url) { const a = el('a', 'open website'); a.href = r.url; a.target = '_blank'; line.append(a); }
+      if (r.url) { const a = el('a', 'open website'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; line.append(a); }
       box.append(line);
       if (r.steps) { const ol = el('ol'); for (const s of r.steps) ol.append(el('li', s)); box.append(ol); }
     }
     box.append(el('p', 'No-key AIs are run by other companies. Never send them office or personal data.'));
+    await refreshAiOptions();
   } catch (e) { box.textContent = e.message; }
-  b.disabled = false;
-};
-$('newBtn').onclick = async () => {
-  const b = $('newBtn'), box = $('freeOut');
-  b.disabled = true; box.textContent = 'Reading the public list...';
-  const r = await api.findNew();
-  b.disabled = false; box.textContent = '';
+});
+on('newBtn', async () => {
+  const box = $('freeOut');
+  box.textContent = 'Reading the public list...';
+  let r;
+  try { r = await api.findNew(); } catch (e) { box.textContent = e.message; return; }
+  box.textContent = '';
   if (r.error) { box.textContent = r.error; return; }
   box.append(el('p', r.list.length ? 'New free AIs in the list (dated ' + r.date + '). Add only ones you trust.' : 'No new free AI in the list today.'));
   for (const a of r.list) {
     const line = el('div', a.name + ' (' + a.host + ') ');
-    if (a.url) { const link = el('a', 'get key'); link.href = a.url; link.target = '_blank'; line.append(link); }
+    if (a.url) { const link = el('a', 'get key'); link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; line.append(link); }
     const row = el('div', '', 'n'), key = el('input'), state = el('div', '', 'res');
     key.type = 'password'; key.placeholder = 'Paste key (leave empty to try without)';
-    row.append(key, button('Add', async btn => { btn.disabled = true; state.textContent = 'Checking...'; state.textContent = await api.addNew(a.id, key.value); key.value = ''; btn.disabled = false; }));
+    row.append(key, button('Add', async () => {
+      state.textContent = 'Checking...';
+      try { state.textContent = await api.addNew(a.id, key.value); key.value = ''; await refreshAiOptions(); }
+      catch (e) { state.textContent = e.message; }
+    }));
     box.append(line, row, state);
   }
-};
+});
 $('closeK').onclick = () => $('dlg').close();
-(async () => { for (const k of await api.getKeys()) $('ai').add(new Option(k.name + ' only', k.id)); })();
+refreshAiOptions().catch(e => say('Could not load the AI list: ' + e.message, 's'));
 </script>
 
 <canvas id="rain"></canvas>
@@ -753,7 +908,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
 <dialog id="solar"><div class="amhead"><b>Your AIs</b><span class="hint">Working AIs are used first. Free AIs have daily limits.</span><button id="solarNew">Find new AI</button><button id="solarClose">Close</button></div>
 <div id="net"><svg id="wires" viewBox="0 0 340 210"></svg><div id="pc">Code Helper</div></div>
 <div id="aiPanel"><p class="aimsg">Click a server to test it or add its key.</p></div>
-<p class="amnote">A green wire means the AI works. Red means its test failed. Grey means not tested. Keys are saved only when you press Save key.</p></dialog>
+<p class="amnote">Wire colour and the status text under each AI name show its state: Working, Failed test, Added not tested, or Not added. Keys are saved only when you press Save key.</p></dialog>
 <script>
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
@@ -761,7 +916,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
   const net = $('net'), wires = $('wires'), panel = $('aiPanel');
   const results = {}; let busy = ''; let nodes = []; let sel = null;
   const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const title = k => k.name.replace(' (no key)', '');
+  const title = k => providerLabel(k).replace(' (no key)', '');
   function status(k) {
     if (busy === k.name) return ['Asking now', '#ca8a04'];
     const r = results[k.id];
@@ -778,6 +933,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
       n.line.setAttribute('stroke-width', '2');
       n.line.setAttribute('stroke-dasharray', (n.k.saved || n.k.open) ? '' : '4 4');
       n.el.title = title(n.k) + ': ' + t;
+      n.el.setAttribute('aria-label', title(n.k) + ': ' + t);
     });
     const st = $('aiState');
     if (sel && st) { const [t, col] = status(sel); st.textContent = t; st.style.color = col; }
@@ -813,6 +969,7 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
     head.append(logo, info);
     const key = el('input'); key.type = 'password';
     key.placeholder = k.id === 'cloudflare' ? 'AccountID:APIToken' : k.saved ? 'Saved. Paste only to change it.' : 'Paste your free key';
+    key.setAttribute('aria-label', title(k) + ' API key');
     const msg = el('div', '', 'aimsg');
     const test = button('Test', async b => {
       const typed = key.value.trim();
@@ -826,13 +983,15 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
       const typed = key.value.trim();
       if (!k.open && !typed) return void (msg.textContent = 'Paste a key first.');
       b.disabled = true;
-      try { await api.saveKeys([{ id: k.id, key: typed || 'free', limit: k.limit }]); k.saved = true; delete results[k.id]; key.value = ''; key.placeholder = 'Saved. Paste only to change it.'; msg.textContent = 'Added. Press Test to check it.'; }
+      try { await api.saveKeys([{ id: k.id, key: typed || 'free', limit: clampLimit(k.limit) }]); k.saved = true; delete results[k.id]; key.value = ''; key.placeholder = 'Saved. Paste only to change it.'; msg.textContent = 'Added. Press Test to check it.'; await refreshAiOptions(); }
       catch (e) { msg.textContent = e.message; }
       b.disabled = false; paintStatus();
     });
     const row = el('div', '', 'airow'); row.append(test, save);
-    if (!k.open) { const link = el('a', 'Get free key'); link.href = k.url; link.target = '_blank'; row.append(link); }
-    panel.append(head, key, row, msg);
+    if (!k.open) { const link = el('a', 'Get free key'); link.href = k.url; link.target = '_blank'; link.rel = 'noopener'; row.append(link); }
+    panel.append(head, key, row);
+    if (providerModels(k).length) panel.append(el('div', 'Models: ' + providerModels(k).join(', '), 'aimsg'));
+    panel.append(msg);
     paintStatus();
   }
   async function draw() {
@@ -847,14 +1006,16 @@ g.p:hover .bot,g.p:focus .bot{animation:spinny .7s ease}
       node.innerHTML = botSVG(nodes.length);
       node.style.setProperty('--d', (nodes.length * 0.35) + 's');
       node.append(el('span', title(k), 'sname'));
+      node.setAttribute('role', 'button'); node.tabIndex = 0;
       node.onclick = () => select(k);
+      node.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(k); } };
       net.append(node); nodes.push({ k, el: node, line });
     });
     place(); paintStatus();
   }
-  $('solarBtn').onclick = async () => { await draw(); $('solar').showModal(); };
+  on('solarBtn', async () => { await draw(); await refreshAiOptions(); $('solar').showModal(); });
   $('solarClose').onclick = () => $('solar').close();
-  $('solarNew').onclick = async () => { $('solar').close(); $('keys').click(); $('newBtn').click(); };
+  on('solarNew', async () => { $('solar').close(); await openKeys(); $('newBtn').click(); }); // await first so results are not wiped
   api.onLog(t => { const m = /(?:asking|Asking) (.+?)\.\.\./.exec(t); if (!m) return; busy = m[1]; paintStatus(); });
 })();
 </script>

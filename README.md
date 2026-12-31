@@ -1,17 +1,18 @@
 # Code Helper for Windows
 
-A coding helper app that uses free AI services. It writes and changes files in a folder you choose, and runs commands only after you approve them.
+Version 11.21.0. A coding helper app that uses free AI services. It writes and changes files in a folder you choose, and runs commands only after you approve them.
 
 ## Install
-1. Open [Releases](../../releases) and download `Code_Helper_Windows.zip`.
-2. Extract it to a folder.
-3. Double-click `START.bat`. The first run installs what it needs (internet required).
+The release ZIP for version 11.21.0 (`Code_Helper_Windows.zip`) is to be published on the [Releases](../../releases) page. Until it is published, download this repository as a ZIP instead (Code → Download ZIP).
+1. Download `Code_Helper_Windows.zip` from Releases when it is published.
+2. Extract it to a folder (right-click the ZIP, choose Extract All).
+3. Double-click `START.bat` in the extracted folder. The first run installs what it needs (internet required). Later runs reinstall dependencies automatically if `package.json` changed or `node_modules` is broken.
 4. Press **AI map** or **Keys** and add at least one AI.
 
 ## What it does
 - Several free AIs, switching when one reaches its limit
 - Agent team: planner, coder, reviewer, tester and more
-- AI map: AIs orbit a ring; click one to test it or add its key
+- AI map: AIs are shown as server/bot rows; click one to test it or add its key
 - Makes EXE and APK files (APK needs Android Studio, installed separately)
 - Built-in FreeLLMAPI engine
 - Tests made web pages and sends errors to the AI to fix (you approve each save)
@@ -23,9 +24,9 @@ A coding helper app that uses free AI services. It writes and changes files in a
 - Painted characters blink and talk, with a Fix face window
 - Project notes: PROJECT_NOTES.md in each project keeps goal and save history
 - Menu groups and shorter top-bar labels
-- Whole app metallic black, compact top bar, spelling and word suggestions
+- Dark blue/grey UI, compact top bar, spelling and word suggestions
 - Fix my PC: read-only Windows check for one app, with fixes you approve one by one
-- Optional character voices from Voicebox (github.com/jamiepine/voicebox), saved into the video
+- Optional character voices from Voicebox (github.com/jamiepine/voicebox): clips are saved in `voices.js` in the story folder and are included when recording the video
 
 PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).
 

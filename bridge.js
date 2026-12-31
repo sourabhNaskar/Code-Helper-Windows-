@@ -16,12 +16,18 @@ module.exports = function (M) {
   let server = null;
   const file = () => path.join(app.getPath('userData'), 'bridge.json');
   const saved = () => { try { return JSON.parse(fs.readFileSync(file(), 'utf8')); } catch { return {}; } };
-  const remember = v => fs.writeFileSync(file(), JSON.stringify(v));
+  const remember = v => { const tmp = file() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v)); fs.renameSync(tmp, file()); };
 
-  const fail = (res, status, message) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: { message } })); };
-  const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const fail = (res, status, message) => { if (!res.headersSent) res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: { message } })); };
+  const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length > 0 && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  // check the request shape before any provider is chosen or counted
+  const validBody = body => body && typeof body === 'object' && Array.isArray(body.messages) && body.messages.length > 0 && body.messages.length <= 500
+    && (body.model === undefined || typeof body.model === 'string')
+    && body.messages.every(m => m && typeof m === 'object' && ['system', 'user', 'assistant', 'tool'].includes(m.role)
+      && (typeof m.content === 'string' || (Array.isArray(m.content) && m.content.every(p => p && typeof p === 'object' && typeof p.type === 'string'))));
 
   async function chat(body, res) {
+    if (!validBody(body)) return fail(res, 400, 'Bad request: messages must be a list of {role, content}');
     const stop = new AbortController();
     res.on('close', () => stop.abort());
     const { keys, s, cool } = M.ai.keys();
@@ -65,24 +71,44 @@ module.exports = function (M) {
 
   function start() {
     if (server) return Promise.resolve();
-    const { token } = saved();
+    // fail closed: no saved password, no server
+    if (!saved().on || !saved().token || String(saved().token).length < 16) return Promise.reject(new Error('OpenCode is not linked.'));
     const s = http.createServer((req, res) => {
       // only programs on this PC that know the password; web pages are refused
       if (req.headers.origin || ![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) return fail(res, 403, 'Refused');
-      if (!same(String(req.headers.authorization || ''), 'Bearer ' + token)) return fail(res, 401, 'Wrong password. Press Link OpenCode again.');
+      // read the password fresh each time, so a rotated/unlinked one takes effect at once
+      const token = saved().on ? saved().token : '';
+      if (!token || !same(String(req.headers.authorization || ''), 'Bearer ' + token)) return fail(res, 401, 'Wrong password. Press Link OpenCode again.');
       if (req.method === 'GET' && req.url === '/v1/models') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ object: 'list', data: [{ id: 'auto', object: 'model' }] })); }
       if (req.method !== 'POST' || req.url !== '/v1/chat/completions') return fail(res, 404, 'Not found');
-      const parts = []; let n = 0;
-      req.on('data', d => { n += d.length; if (n > 2e7) req.destroy(); else parts.push(d); });
+      const parts = []; let n = 0, tooBig = false;
+      req.on('data', d => {
+        n += d.length;
+        if (n > 2e7) { if (!tooBig) { tooBig = true; fail(res, 413, 'Request too large'); } req.destroy(); }
+        else parts.push(d);
+      });
       req.on('end', () => {
+        if (tooBig) return;
         let body;
-        try { body = JSON.parse(Buffer.concat(parts)); if (!Array.isArray(body.messages)) throw 0; } catch { return fail(res, 400, 'Bad request'); }
+        try { body = JSON.parse(Buffer.concat(parts)); } catch { return fail(res, 400, 'Bad request'); }
+        if (!validBody(body)) return fail(res, 400, 'Bad request: messages must be a list of {role, content}');
         chat(body, res).catch(e => res.headersSent ? res.destroy() : fail(res, 500, e.message));
       });
     });
     return new Promise((ok, no) => { s.once('error', no); s.listen(PORT, '127.0.0.1', () => { server = s; ok(); }); });
   }
   const stopServer = () => { server?.closeAllConnections(); server?.close(); server = null; };
+
+  // our password must not linger in plaintext backups
+  const redact = cfg => {
+    const copy = JSON.parse(JSON.stringify(cfg || {}));
+    for (const map of ['provider', 'providers']) {
+      const entry = copy[map]?.codehelper;
+      if (entry) { if (entry.options) delete entry.options.apiKey; if (entry.settings) delete entry.settings.apiKey; }
+    }
+    return copy;
+  };
+  const cleanBackup = target => { try { fs.rmSync(target + '.backup', { force: true }); } catch {} };
 
   // adds or removes only our own entry in OpenCode's settings file
   function writeConfig(token) {
@@ -92,7 +118,7 @@ module.exports = function (M) {
     if (fs.existsSync(target)) {
       try { cfg = JSON.parse(fs.readFileSync(target, 'utf8')); }
       catch { throw new Error('I did not change ' + target + ' because it has comments or an error. Rename that file, then press Link OpenCode again.'); }
-      fs.copyFileSync(target, target + '.backup');
+      fs.writeFileSync(target + '.backup', JSON.stringify(redact(cfg), null, 2));
     }
     const v2 = !!cfg.providers, map = v2 ? 'providers' : 'provider';
     if (!token) { delete cfg[map]?.codehelper; }
@@ -104,7 +130,10 @@ module.exports = function (M) {
         : { name: 'Code Helper', npm: '@ai-sdk/openai-compatible', options: settings, models } };
     }
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(target, JSON.stringify(cfg, null, 2));
+    const tmp = target + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2));
+    fs.renameSync(tmp, target);
+    if (!token) cleanBackup(target);
     return target;
   }
 
@@ -128,12 +157,29 @@ module.exports = function (M) {
     const r = await dialog.showMessageBox({ type: 'question', buttons: on ? ['Cancel', 'Link again', 'Unlink'] : ['Cancel', 'Link'], defaultId: 0, cancelId: 0,
       message: on ? 'OpenCode is linked.' : 'Link OpenCode to Code Helper?',
       detail: 'OpenCode will use your AI keys through Code Helper. The keys are not copied: OpenCode gets a password that works only on this PC, while Code Helper is open.\n\nWhat you type in OpenCode goes to those AI services, and uses the same free limits.' });
+    const prev = saved();
     try {
-      if (r.response === 2) { stopServer(); remember({ on: false }); writeConfig(null); return 'OpenCode unlinked. Close and reopen OpenCode.'; }
+      if (r.response === 2) {
+        // config first: if that fails we are still linked and running, as before
+        writeConfig(null);
+        try { remember({ on: false }); }
+        catch (e) { try { if (prev.token) writeConfig(prev.token); } catch {} throw e; }
+        stopServer();
+        return 'OpenCode unlinked. Close and reopen OpenCode.';
+      }
       if (r.response !== 1) return 'Cancelled.';
-      remember({ on: true, token: saved().token || crypto.randomBytes(24).toString('hex') });
-      await start();
-      const target = writeConfig(saved().token);
+      // a fresh password every link, so an old copied one stops working
+      const token = crypto.randomBytes(24).toString('hex');
+      const target = writeConfig(token);
+      try { remember({ on: true, token }); }
+      catch (e) { try { writeConfig(prev.on && prev.token ? prev.token : null); } catch {} throw e; }
+      try { await start(); }
+      catch (e) {
+        // roll back to the previous consistent state
+        try { writeConfig(prev.on && prev.token ? prev.token : null); } catch {}
+        remember(prev.on && prev.token ? prev : { on: false });
+        throw e;
+      }
       return 'Linked. Keep Code Helper open, fully close and reopen OpenCode, then pick the model "Code Helper > Auto".\nSettings added to: ' + target;
     } catch (e) { return 'Link failed: ' + (e.code === 'EADDRINUSE' ? `port ${PORT} is busy. Is Code Helper already open twice?` : e.message); }
   });

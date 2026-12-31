@@ -9,7 +9,7 @@ const BEFORE = [
 const REVIEWER = 'You are the Reviewer. Look for real bugs, missing parts and unsafe code. If you find any, send each corrected file COMPLETE between === FILE: name === and === END === lines. If all is good, send no files. Finish with one short sentence.';
 const TESTER = 'You are the Tester. Write at most 4 short numbered steps the user can follow to test this app, including one wrong or empty input. No code. Do not claim you ran anything.';
 // only the helpers this job needs, so free limits are not wasted
-const before = skills => BEFORE.filter(a => !a.skill || skills.some(s => s.name === a.skill));
+const before = skills => BEFORE.filter(a => !a.skill || (Array.isArray(skills) && skills.some(s => s && s.name === a.skill)));
 // AIs not used yet come first; used ones stay as a fallback
-const order = (ids, taken) => [...ids.filter(x => !taken.has(x)), ...ids.filter(x => taken.has(x))];
+const order = (ids, taken) => { const list = Array.isArray(ids) ? ids : [], used = taken instanceof Set ? taken : new Set(taken || []); return [...list.filter(x => !used.has(x)), ...list.filter(x => used.has(x))]; };
 module.exports = { before, order, REVIEWER, TESTER };

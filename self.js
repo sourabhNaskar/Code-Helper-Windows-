@@ -3,10 +3,16 @@ const { app, ipcMain, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EDITABLE = ['main.js', 'core.js', 'preload.js', 'index.html'];
 const here = f => path.join(__dirname, f);
+// flags/backups: beside the code in the loose ZIP layout, userData when packaged
+// (the ASAR folder is read-only). A packaged EXE cannot rewrite its own code.
+const stateDir = () => app.isPackaged ? app.getPath('userData') : __dirname;
 
 function syntax(name, code) {
   if (name.endsWith('.js')) new vm.Script('(function(){' + code + '\n})', { filename: name });
-  else for (const m of code.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1], { filename: name });
+  else for (const m of code.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=/.test(m[1])) continue;
+    new vm.Script(m[2], { filename: name });
+  }
 }
 // small edits, so a free AI does not have to send a whole large file back
 function applyEdits(text) {
@@ -67,13 +73,31 @@ Then one short sentence in simple English. If nothing needs changing, send no ed
 
   ipcMain.handle('selfApply', async () => {
     if (!pending) return 'No update waiting.';
-    if (M.anyBusy()) return 'Another chat is still working. Install after it finishes (the app restarts).';
+    if (app.isPackaged) return 'This packaged EXE cannot change its own code. Use the ZIP version (START.bat) for self updates, or download a newer release.';
+    // M.anyBusy includes the current tab, commands, builds and cyber jobs
+    if (M.anyBusy()) return 'A chat, command or build is still working. Install after it finishes (the app restarts).';
     const r = await dialog.showMessageBox({ type: 'warning', buttons: ['Cancel', 'Install'], defaultId: 0, cancelId: 0, message: 'Install this update to Code Helper?', detail: 'Files: ' + pending.map(f => f.path).join(', ') + '\n\nThe old version is backed up. The app will restart.' });
     if (r.response !== 1) return 'Cancelled.';
-    fs.mkdirSync(here('app_backup'), { recursive: true });
-    for (const f of EDITABLE) fs.copyFileSync(here(f), here('app_backup/' + f));
-    fs.writeFileSync(here('.updated'), '1');
-    for (const f of pending) fs.writeFileSync(here(f.path), f.content);
+    if (M.anyBusy()) return 'A chat, command or build is still working. Install after it finishes (the app restarts).';
+    // manifest backup (same format boot.js/update.js restore from)
+    const bak = path.join(stateDir(), 'app_backup');
+    fs.rmSync(bak, { recursive: true, force: true });
+    fs.mkdirSync(path.join(bak, 'files'), { recursive: true });
+    const manifest = EDITABLE.map(f => {
+      const existed = fs.existsSync(here(f));
+      if (existed) fs.copyFileSync(here(f), path.join(bak, 'files', f));
+      return { path: f, existed };
+    });
+    fs.writeFileSync(path.join(bak, 'manifest.json'), JSON.stringify(manifest));
+    try {
+      fs.writeFileSync(path.join(stateDir(), '.updated'), '1');
+      for (const f of pending) fs.writeFileSync(here(f.path), f.content);
+    } catch (e) {
+      // restore the old files right away
+      for (const entry of manifest) if (entry.existed) fs.copyFileSync(path.join(bak, 'files', entry.path), here(entry.path));
+      fs.rmSync(path.join(stateDir(), '.updated'), { force: true });
+      return 'Install failed and the old version was restored: ' + e.message;
+    }
     pending = null; fs.writeFileSync(logFile(), '');
     app.relaunch(); app.exit(0);
   });

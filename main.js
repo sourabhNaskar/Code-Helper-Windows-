@@ -14,6 +14,7 @@ const Director = require('./director');
 const Voicebox = require('./voicebox');
 const Faces = require('./faces');
 const T = require('./tabs');
+const REA = require('./rea');
 // folder, chat, undo and busy belong to the tab that asked: T.cur()
 let win, cool = {}, models = {}, fails = {};
 const chatFile = () => path.join(app.getPath('userData'), 'chats.json');
@@ -455,6 +456,7 @@ ipcMain.handle('saveDoc', (_, name) => {
   try { return Docs.save(doc, edit.ops).message; } catch (e) { return 'Could not save: ' + e.message; }
 });
 ipcMain.handle('preview', () => Preview.open(T.cur().folder, win));
+ipcMain.handle('reaInspect', () => REA.inspect({ dialog, win, shell }));
 ipcMain.handle('pcCheck', (e, name) => Fixer.check(name));
 ipcMain.handle('pcFixList', () => Fixer.list());
 ipcMain.handle('pcFix', (e, action, arg) => Fixer.fix(action, arg, win));

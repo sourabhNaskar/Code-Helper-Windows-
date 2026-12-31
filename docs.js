@@ -5,16 +5,28 @@ const TYPES = ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md'];
 
 // ---- zip (docx and xlsx are zip files) ----
 function unzip(buf) {
+  const damaged = () => new Error('This file is damaged or password protected.');
+  if (!Buffer.isBuffer(buf) || buf.length < 22) throw damaged();
   let end = buf.length - 22;
   while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) end--;
-  if (end < 0) throw new Error('This file is damaged or password protected.');
+  if (end < 0) throw damaged();
   const count = buf.readUInt16LE(end + 10), files = new Map();
   let p = buf.readUInt32LE(end + 16), total = 0;
+  if (count > 10000 || p > end) throw damaged();
   for (let i = 0; i < count; i++) {
-    const method = buf.readUInt16LE(p + 10), size = buf.readUInt32LE(p + 20), n = buf.readUInt16LE(p + 28), at = buf.readUInt32LE(p + 42);
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw damaged();
+    const flags = buf.readUInt16LE(p + 8), method = buf.readUInt16LE(p + 10), size = buf.readUInt32LE(p + 20), n = buf.readUInt16LE(p + 28), at = buf.readUInt32LE(p + 42);
+    if (flags & 1) throw new Error('This file is password protected. Remove the password and try again.');
+    if (size === 0xffffffff || at === 0xffffffff) throw new Error('This file uses ZIP64, which Code Helper cannot open yet.');
+    if (method !== 0 && method !== 8) throw new Error('This file uses a compression type Code Helper cannot open (method ' + method + '). Save it again from Word/Excel and try again.');
+    if (p + 46 + n > buf.length || at + 30 > buf.length || buf.readUInt32LE(at) !== 0x04034b50) throw damaged();
     const name = buf.toString('utf8', p + 46, p + 46 + n);
-    const start = at + 30 + buf.readUInt16LE(at + 26) + buf.readUInt16LE(at + 28), raw = buf.subarray(start, start + size);
-    const data = method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 60e6 }) : Buffer.from(raw);
+    const start = at + 30 + buf.readUInt16LE(at + 26) + buf.readUInt16LE(at + 28);
+    if (start > buf.length || start + size > buf.length) throw damaged();
+    const raw = buf.subarray(start, start + size);
+    let data;
+    try { data = method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 60e6 }) : Buffer.from(raw); }
+    catch { throw damaged(); }
     if ((total += data.length) > 150e6) throw new Error('This file is too large when opened.');
     files.set(name, data);
     p += 46 + n + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
@@ -38,7 +50,11 @@ function zip(files) {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.size, 8); end.writeUInt16LE(files.size, 10); end.writeUInt32LE(d.length, 12); end.writeUInt32LE(at, 16);
   return Buffer.concat([...parts, d, end]);
 }
-const unxml = s => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, c) => c[0] === '#' ? String.fromCodePoint(c[1] === 'x' ? parseInt(c.slice(2), 16) : Number(c.slice(1))) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[c.toLowerCase()]);
+const unxml = s => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, c) => {
+  if (c[0] !== '#') return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[c.toLowerCase()];
+  const n = c[1] === 'x' || c[1] === 'X' ? parseInt(c.slice(2), 16) : Number(c.slice(1));
+  return n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
+});
 const xml = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const get = (z, name) => z.has(name) ? z.get(name).toString('utf8') : '';
 
@@ -47,7 +63,16 @@ const PARA = /<w:p(?=[ >\/])[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g;
 const PIECE = /<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\/>/g;
 const WORD = /^word\/(document|header\d*|footer\d*)\.xml$/;
 const paraText = p => [...p.matchAll(PIECE)].map(m => m[1] !== undefined ? unxml(m[1]) : m[0] === '<w:tab/>' ? '\t' : '\n').join('');
-const docxText = z => (get(z, 'word/document.xml').match(PARA) || []).map(paraText).join('\n');
+// headers/footers are shown (labelled) because edits can change them too
+function docxText(z) {
+  const part = name => (get(z, name).match(PARA) || []).map(paraText).join('\n');
+  const out = [part('word/document.xml')];
+  for (const name of [...z.keys()].filter(n => /^word\/(header|footer)\d*\.xml$/.test(n)).sort()) {
+    const text = part(name);
+    if (text.trim()) out.push(`[${name.includes('header') ? 'Header' : 'Footer'}: ${name.slice(5)}]\n${text}`);
+  }
+  return out.join('\n\n');
+}
 
 // replace text even when Word has split it into several pieces
 function replaceInPara(p, find, to) {
@@ -111,10 +136,13 @@ function xlsxText(z) {
   }).join('\n\n');
 }
 const colNo = ref => [...ref.replace(/\d+/g, '')].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+// Excel's real limits: last column XFD (16384), last row 1048576
+const validCell = ref => /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(ref) && colNo(ref) <= 16384 && +ref.match(/\d+/)[0] <= 1048576;
 function setCell(sheet, ref, op) {
   const rowNo = +ref.match(/\d+/)[0];
   const make = old => {
-    if (/<f\b[^>]*t="(shared|array)"[^>]*ref=/.test(old)) throw new Error(ref + ' holds a formula shared with other cells. Change it in Excel.');
+    // master (with ref=) and follower (si= only) shared/array/dataTable formulas alike
+    if (/<f\b[^>]*\st="(shared|array|dataTable)"/.test(old)) throw new Error(ref + ' holds a formula shared with other cells. Change it in Excel.');
     const s = attr(old, 's'), head = `<c r="${ref}"${s ? ` s="${s}"` : ''}`;
     if (op.formula !== undefined) return `${head}><f>${xml(String(op.formula).replace(/^=/, ''))}</f></c>`;
     if (typeof op.value === 'number' && Number.isFinite(op.value)) return `${head}><v>${op.value}</v></c>`;
@@ -144,8 +172,9 @@ function editXlsx(z, ops, report) {
   for (const op of ops) {
     const s = op.sheet ? all.find(x => x.name.toLowerCase() === String(op.sheet).toLowerCase()) : all[0];
     const ref = String(op.cell || '').toUpperCase();
-    if (!s || !/^[A-Z]{1,3}[1-9]\d{0,5}$/.test(ref)) { report.push(`SKIPPED: ${op.sheet || ''} ${ref || '(no cell)'}`); continue; }
-    z.set(s.file, Buffer.from(setCell(get(z, s.file), ref, op)));
+    if (!s || !validCell(ref)) { report.push(`SKIPPED: ${op.sheet || ''} ${ref || '(no cell)'} (Excel cells go up to XFD1048576)`); continue; }
+    try { z.set(s.file, Buffer.from(setCell(get(z, s.file), ref, op))); }
+    catch (e) { report.push('SKIPPED: ' + e.message); continue; }
     report.push(`${s.name} ${ref} = ${op.formula !== undefined ? '=' + String(op.formula).replace(/^=/, '') : op.value}`);
   }
   // make Excel work out all formulas again when the copy is opened
@@ -154,7 +183,19 @@ function editXlsx(z, ops, report) {
   clean('[Content_Types].xml', /<Override[^>]*calcChain[^>]*\/>/); clean('xl/_rels/workbook.xml.rels', /<Relationship[^>]*calcChain[^>]*\/>/);
   for (const s of all) clean(s.file, /(?<=<\/f>)<v>[^<]*<\/v>/g);
   let book = get(z, 'xl/workbook.xml');
-  book = /<calcPr\b/.test(book) ? book.replace(/<calcPr\b(?![^>]*fullCalcOnLoad)/, '<calcPr fullCalcOnLoad="1"') : book.replace(/(<\/definedNames>|<\/sheets>)(?![\s\S]*<\/definedNames>)/, '$1<calcPr fullCalcOnLoad="1"/>');
+  // calcPr must sit after definedNames (or sheets) in workbook.xml; move any
+  // existing one there, keeping its other attributes, and force a recalc
+  const oldCalc = book.match(/<calcPr\b[^>]*?(?:\/>|>[\s\S]*?<\/calcPr>)/);
+  let calc = '<calcPr fullCalcOnLoad="1"/>';
+  if (oldCalc) {
+    book = book.replace(oldCalc[0], '');
+    const attrs = (oldCalc[0].match(/^<calcPr\b([^>]*?)\/?>/) || [])[1] || '';
+    calc = `<calcPr${attrs.replace(/\sfullCalcOnLoad="[^"]*"/, '')} fullCalcOnLoad="1"/>`;
+  }
+  const at = book.includes('</definedNames>') ? book.indexOf('</definedNames>') + '</definedNames>'.length
+    : book.includes('</sheets>') ? book.indexOf('</sheets>') + '</sheets>'.length
+    : book.lastIndexOf('</workbook>');
+  if (at >= 0) book = book.slice(0, at) + calc + book.slice(at);
   z.set('xl/workbook.xml', Buffer.from(book));
 }
 
@@ -233,4 +274,4 @@ To change a DOCX, TXT, CSV or MD file, reply with a short explanation and one bl
 To change an XLSX file, use: [{"sheet":"Sheet1","cell":"B2","value":1200},{"sheet":"Sheet1","cell":"B9","formula":"SUM(B2:B8)"}]
 The app saves a new copy after the user presses a button. PDF files can only be read.`;
 
-module.exports = { read, save, parseEdits, unzip, zip, HELP, TYPES };
+module.exports = { read, save, parseEdits, unzip, zip, HELP, TYPES, validCell, docxText };

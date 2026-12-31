@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Anime player</title>
 <style>body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;text-align:center}canvas{width:100%;max-width:960px;display:block;margin:auto}button{margin:6px 3px;padding:8px 14px;border-radius:8px;border:0;cursor:pointer}p{margin:6px;opacity:.7}</style>
-<canvas id="c" width="960" height="540"></canvas>
+<canvas id="c" width="960" height="540" role="img" aria-label="Anime story player. Press Play to watch the story; the words are shown at the bottom of the picture.">Your browser cannot show this anime. Open index.html in Chrome or Edge.</canvas>
 <div><button id="play">▶ Play</button><button id="back">⏮</button><button id="next">⏭</button><button id="again">↺ Start</button><button id="voice">🔊 Voices on</button><button id="look" hidden>🎨 Painted</button><button id="music">🎵 Music on</button><button id="rec">⏺ Record video</button></div>
 <p id="info">Record video saves picture and music. To save voices too, record the screen with Windows Snipping Tool.</p>
 <script src="story.js"></script>
@@ -13,8 +13,8 @@ window.VOICES = {};
 window.addVoices = v => Object.assign(VOICES, v.clips);
 window.FACES = {};
 window.addFaces = f => Object.assign(FACES, f);
-window.addScenes = list => STORY.scenes.push(...list);
-window.addPart = p => { Object.assign(STORY.cast, p.cast); STORY.scenes.push(...p.scenes); };
+window.addScenes = list => { if (Array.isArray(list)) STORY.scenes.push(...list); };
+window.addPart = p => { if (!p || typeof p !== 'object') return; if (p.cast && typeof p.cast === 'object') Object.assign(STORY.cast, p.cast); if (Array.isArray(p.scenes)) STORY.scenes.push(...p.scenes); };
 window.addArt = a => Object.assign(ART, a);
 for (const p of [...(window.STORY?.parts || []), ...(window.STORY?.art || [])]) if (/^(part|art)\d+\.js$/.test(p)) document.write('<script src="' + p + '"><\/script>');
 </script>
@@ -33,7 +33,9 @@ function speak(l, done) {
   const wait = Math.max(1800, String(l.say).length * 75);
   talking = true;
   hush();
-  const clip = voiceOn && VOICES[(S.cast[l.by] ? l.by : '') + '|' + l.say];
+  // Voicebox saves clips under the first 600 letters (see voicebox.js clipKey)
+  const speakerId = S.cast[l.by] ? l.by : '';
+  const clip = voiceOn && (VOICES[speakerId + '|' + String(l.say).slice(0, 600)] || VOICES[speakerId + '|' + l.say]);
   if (clip) return void playClip(clip, mine, next, wait);
   if (!voiceOn || !window.speechSynthesis) return void (timer = setTimeout(next, wait));
   speechSynthesis.cancel();
@@ -92,13 +94,19 @@ $('next').onclick = () => { const was = playing; stop(); playing = was; go(scene
 $('back').onclick = () => { const was = playing; stop(); playing = was; go(scene - 1); };
 $('voice').onclick = () => { voiceOn = !voiceOn; $('voice').textContent = voiceOn ? '🔊 Voices on' : '🔇 Voices off'; if (playing) go(scene, line); };
 $('music').onclick = () => { musicOn = !musicOn; $('music').textContent = musicOn ? '🎵 Music on' : '🎵 Music off'; };
+let recDest; // one recording destination, reused: reconnecting each time stacked the sound louder
 $('rec').onclick = () => {
   if (rec?.state === 'recording') return void rec.stop();
+  const mime = window.MediaRecorder && ['video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime || !c.captureStream) { $('info').textContent = 'This browser cannot record video. Open index.html in Chrome or Edge and record there.'; return; }
   sound();
-  const video = c.captureStream(30), dest = audio.createMediaStreamDestination(); out.connect(dest); voiceOut.connect(dest); video.addTrack(dest.stream.getAudioTracks()[0]);
-  const parts = []; rec = new MediaRecorder(video, { mimeType: 'video/webm' });
+  if (!recDest) { recDest = audio.createMediaStreamDestination(); out.connect(recDest); voiceOut.connect(recDest); }
+  const video = c.captureStream(30); video.addTrack(recDest.stream.getAudioTracks()[0]);
+  const parts = [], name = 'anime.' + (mime.startsWith('video/mp4') ? 'mp4' : 'webm');
+  try { rec = new MediaRecorder(video, { mimeType: mime }); }
+  catch { $('info').textContent = 'Recording could not start in this browser. Open index.html in Chrome or Edge and record there.'; return; }
   rec.ondataavailable = e => parts.push(e.data);
-  rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); a.download = 'anime.webm'; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
+  rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: mime })); a.download = name; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved ' + name + '. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
   rec.start(); $('rec').textContent = '⏹ Stop recording'; stop(); scene = -1; play();
 };
 
@@ -111,7 +119,7 @@ $('look').onclick = () => { painted = !painted; $('look').textContent = painted 
 function cutOut(img) {
   const w = 512, h = Math.round(512 * img.height / img.width), k = document.createElement('canvas'); k.width = w; k.height = h;
   const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h), p = d.data, key = [0, 0, 0], corners = [0, w - 1, w * 4, w * 5 - 1];
+  const d = x.getImageData(0, 0, w, h), p = d.data, key = [0, 0, 0], corners = [0, w - 1, (h - 1) * w, h * w - 1];
   for (const c of corners) for (let i = 0; i < 3; i++) key[i] += p[c * 4 + i] / 4;
   const far = i => Math.hypot(p[i * 4] - key[0], p[i * 4 + 1] - key[1], p[i * 4 + 2] - key[2]);
   const green = i => p[i * 4 + 1] > 110 && p[i * 4 + 1] > p[i * 4] * 1.4 && p[i * 4 + 1] > p[i * 4 + 2] * 1.4;
@@ -257,7 +265,18 @@ function frame() {
     cast.forEach((k, i) => {
       const on = k === l.by, x = cast === who ? at(i) : 480, cut = painted && pics['c_' + k];
       if (cut) sprite(cut, x, talking && on, on ? l : null, i, close, 'c_' + k);
-      else person(S.cast[k], x, talking && on, on ? l.mood : '', i * 2);
+      else {
+        // drawn characters do the same actions as painted ones
+        const since = t - lineAt, act = on && l.act;
+        let dx = 0, dy = 0, grow = 1, lean = 0;
+        if (act === 'jump') dy -= Math.max(0, Math.sin(Math.min(since / 30, 1) * Math.PI)) * 70;
+        if (act === 'shake') dx += Math.sin(t * 1.4) * 9 * Math.max(0, 1 - since / 60);
+        if (act === 'step') grow += Math.min(since / 40, 1) * .12;
+        if (act === 'lean') lean = (x < 480 ? 1 : -1) * Math.min(since / 30, 1) * .07;
+        g.save(); g.translate(x + dx, 540 + dy); g.rotate(lean); g.scale(grow, grow); g.translate(-x, -540);
+        person(S.cast[k], x, talking && on, on ? l.mood : '', i * 2);
+        g.restore();
+      }
     });
     g.restore();
     effect(s.effect);

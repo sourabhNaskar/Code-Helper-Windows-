@@ -5,14 +5,14 @@ const fs = require('fs');
 const path = require('path');
 const catalogue = require('./security-skills/manifest.json');
 const ENABLED = new Set(["offensive-api-security","offensive-bug-identification","offensive-crash-analysis","offensive-mitigations","offensive-windows-boundaries","offensive-windows-mitigations","offensive-reporting","offensive-fuzzing-course","offensive-vuln-classes","offensive-mobile","offensive-iot","offensive-tls-attacks","offensive-crypto-attacks"]);
-const TERMS = /\b(security|secure|vulnerabilit|cve|audit|pentest|penetration test|bug bounty|owasp|api|tls|crypto|fuzz|crash|mitigation|hardening|mobile security|iot security|red team|report)\b/i;
+const TERMS = /\b(security|secure|vulnerabilit(?:y|ies)|cve|audit|pentest|penetration test|bug bounty|owasp|api|tls|crypto|fuzz|crash|mitigation|hardening|mobile security|iot security|red team|report)\b/i;
 function pick(text) {
   const value = String(text || '');
   if (!TERMS.test(value)) return [];
   return catalogue.skills.filter(s => ENABLED.has(s.name) &&
     (new RegExp(s.name.replace(/^offensive-/, '').replace(/-/g, '|'), 'i').test(value) ||
      new RegExp(s.category.replace(/-/g, '|'), 'i').test(value) ||
-     /security|secure|vulnerabilit|cve|audit|pentest|penetration test|bug bounty|owasp|hardening|report/i.test(value)
+     /security|secure|vulnerabilit(?:y|ies)|cve|audit|pentest|penetration test|bug bounty|owasp|hardening|report/i.test(value)
     )).slice(0, 4);
 }
 function prompt(skills) {

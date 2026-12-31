@@ -1,0 +1,41 @@
+name: Package Windows setup ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - code-helper-11.21.0-rea-integration
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out experimental branch
+        uses: actions/checkout@v4
+
+      - name: Prepare portable setup folder
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'Code_Helper_Windows_REA'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Get-ChildItem -Force | Where-Object { $_.Name -ne '.git' } | Copy-Item -Destination $out -Recurse -Force
+          if (-not (Test-Path (Join-Path $out 'START.bat'))) {
+            throw 'START.bat is missing; refusing to package an incomplete setup.'
+          }
+          if (-not (Test-Path (Join-Path $out 'rea.js'))) {
+            throw 'REA integration module is missing; refusing to package an incomplete setup.'
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'Code_Helper_Windows_REA_Setup.zip'
+          Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -Force
+          "SETUP_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload setup ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Code_Helper_Windows_REA_Setup
+          path: ${{ env.SETUP_ZIP }}
+          if-no-files-found: error
+          retention-days: 14

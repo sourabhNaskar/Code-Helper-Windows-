@@ -41,9 +41,12 @@ function chain(job, size, s) {
   const left = id => limit(id) - (s.used[id] || 0);
   const sees = id => !s.images || id === 'gemini' || id === 'openrouter';
   if (s.pick !== 'auto') return s.keys[s.pick] && sees(s.pick) ? [s.pick] : [];
+  // lower score is tried first: job fit, then how much of the daily limit is left, then recent failures
+  const fails = s.fails || {};
+  const score = id => ORDER[job].indexOf(id) + (left(id) / limit(id) < .1 ? 3 : left(id) / limit(id) < .3 ? 1 : 0) + Math.min(3, fails[id] || 0);
   return ORDER[job]
     .filter(id => sees(id) && s.keys[id] && left(id) > 0 && (s.cool[id] || 0) < Date.now() && !(id === 'groq' && size > 20000))
-    .sort((a, b) => (left(a) / limit(a) < .1) - (left(b) / limit(b) < .1));
+    .sort((a, b) => score(a) - score(b));
 }
 
 const SKIP = /^(engine|platform-tools|_build_exe|_build_apk|\.git|node_modules|dist|build|venv|\.venv|__pycache__|\.codehelper_backup)$/i;

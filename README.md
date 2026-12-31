@@ -35,3 +35,10 @@ PDF reading uses Mozilla PDF.js (Apache-2.0, see vendor/pdfjs/LICENSE).
 
 ## Credits
 The built-in engine is [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) by Tashfeen Ahmed, MIT licence (see `engine/LICENSE_FreeLLMAPI.txt`).
+
+## Version 11.20.0
+- AI choice: each AI is scored by job fit, daily limit left and recent failures.
+- Writing help: about 800 words and more spelling fixes.
+- Project notes: each save records the AI's reason, and Goal and Decisions are never trimmed.
+- AI map: robots hop when a test passes and shake when it fails; a first-time guide shows when no key is saved.
+- Windows checklist: see WINDOWS_TEST.md (needs a real Windows PC).

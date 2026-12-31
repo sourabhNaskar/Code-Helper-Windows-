@@ -43,9 +43,10 @@ This branch adds the MIT-licensed Claude-Red v0.3.0 catalogue from
 https://github.com/SnailSploit/claude-red (79 entries across 23 categories).
 The upstream catalogue and its MIT license are retained in `security-skills/`.
 
-Code Helper selects a small set of defensive reference profiles for relevant
-security questions. The current integration deliberately does not load or
-execute the upstream offensive playbooks. Active testing must be limited to
+**Paused pending a security review:** Code Helper does not select or inject any
+Claude-Red profiles into AI prompts. The catalogue remains bundled for read-only
+inspection; its documents are not executed. The integration deliberately does not
+load or execute the upstream offensive playbooks. Active testing must be limited to
 systems the user owns or has explicit written permission to assess; commands
 remain subject to Code Helper's existing approval flow. Credential theft,
 phishing deployment, persistence, stealth/evasion, malware, keylogging,

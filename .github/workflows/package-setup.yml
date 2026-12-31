@@ -16,26 +16,28 @@ jobs:
       - name: Check out experimental branch
         uses: actions/checkout@v4
 
-      - name: Prepare portable setup folder
+      - name: Verify the prepared setup archive
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'Code_Helper_Windows_REA'
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Get-ChildItem -Force | Where-Object { $_.Name -ne '.git' } | Copy-Item -Destination $out -Recurse -Force
-          if (-not (Test-Path (Join-Path $out 'START.bat'))) {
-            throw 'START.bat is missing; refusing to package an incomplete setup.'
+          $zip = Join-Path $env:GITHUB_WORKSPACE 'Code_Helper_Windows_REA_Setup.zip'
+          if (-not (Test-Path $zip)) {
+            throw 'Prepared Code_Helper_Windows_REA_Setup.zip is missing.'
           }
-          if (-not (Test-Path (Join-Path $out 'rea.js'))) {
-            throw 'REA integration module is missing; refusing to package an incomplete setup.'
+          $listing = & tar -tf $zip
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Setup ZIP is not a valid archive.'
           }
-          $zip = Join-Path $env:RUNNER_TEMP 'Code_Helper_Windows_REA_Setup.zip'
-          Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -Force
-          "SETUP_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+          foreach ($required in @('START.bat','main.js','preload.js','rea.js','tools/rea/README.txt')) {
+            if (-not ($listing -contains $required)) {
+              throw "Setup ZIP is missing required file: $required"
+            }
+          }
+          Get-FileHash $zip -Algorithm SHA256
 
-      - name: Upload setup ZIP
+      - name: Upload prepared setup ZIP
         uses: actions/upload-artifact@v4
         with:
           name: Code_Helper_Windows_REA_Setup
-          path: ${{ env.SETUP_ZIP }}
+          path: Code_Helper_Windows_REA_Setup.zip
           if-no-files-found: error
           retention-days: 14

@@ -42,3 +42,12 @@ The built-in engine is [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi)
 - Project notes: each save records the AI's reason, and Goal and Decisions are never trimmed.
 - AI map: robots hop when a test passes and shake when it fails; a first-time guide shows when no key is saved.
 - Windows checklist: see WINDOWS_TEST.md (needs a real Windows PC).
+
+
+## Optional Reverse Engineering module (REA)
+- The experimental `code-helper-11.21.0-rea-integration` branch adds a **Reverse Engineering** menu action.
+- Place the official Windows x64 `rea.exe` at `tools/rea/rea.exe`. The app does not download or install it automatically.
+- Select a file in the app and confirm the analysis. REA is launched as a separate process with the selected file as its argument; the sample is not launched by Code Helper. Reports are written beside the selected file by REA.
+- REA's deterministic mode works offline when no `OPENROUTER_API_KEY` is configured. Leave that key unset to avoid optional AI/network analysis.
+- Get the source and review its instructions/license at https://github.com/mytechnotalent/rea. Build the Windows binary from source using the official README; this app does not bundle upstream binaries.
+- Only analyse files you own or are authorized to inspect. Treat reports and extracted strings as potentially sensitive.

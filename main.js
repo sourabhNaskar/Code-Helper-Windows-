@@ -7,6 +7,7 @@ const checkApp = require('./appcheck');
 const Docs = require('./docs');
 const Preview = require('./preview');
 const Fixer = require('./fixer');
+const BuildCheck = require('./buildcheck');
 const update = require('./update');
 const Anime = require('./anime');
 const Director = require('./director');
@@ -594,6 +595,24 @@ ipcMain.handle('folder', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
   if (!r.canceled) { tab.folder = r.filePaths[0]; tab.undo = []; if (tab.chat) { tab.chat.folder = tab.folder; keep(tab.chat); } }
   return tab.folder;
+});
+ipcMain.handle('checkBuild', async () => {
+  const folder = T.cur().folder;
+  if (!folder) return 'Choose a folder first.';
+  let files;
+  try { files = BuildCheck.findBuilds(folder); } catch (e) { return e.message; }
+  if (!files.length) return 'No program files (' + BuildCheck.EXTS.join(', ') + ') found in your project folder.';
+  const names = files.map(f => path.relative(folder, f)).join('\n');
+  const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Run check'], defaultId: 0, cancelId: 0,
+    message: 'Run REA on ' + files.length + ' file(s) in your project folder?',
+    detail: names + '\n\nOnly run this on programs whose source code you own or that are open source. REA writes report files next to each program.' });
+  if (r.response !== 1) return 'Cancelled.';
+  const done = [];
+  for (const f of files) {
+    try { C.safePath(folder, path.relative(folder, f)); await BuildCheck.run(f, folder); done.push(path.relative(folder, f)); }
+    catch (e) { return 'Stopped after ' + (done.length ? done.join(', ') : 'nothing') + '. ' + e.message; }
+  }
+  return 'REA finished for: ' + done.join(', ') + '. Reports are next to each program.';
 });
 ipcMain.handle('apply', (_, files, from, note) => {
   const tab = T.cur();

@@ -14,6 +14,16 @@ const sm={keys:{gemini:1,freellm:1,groq:1},limits:{},used:{gemini:185},cool:{},f
 assert.deepStrictEqual(C.chain('build',100,sm),['freellm','gemini','groq']);
 const sf={keys:{gemini:1,freellm:1},limits:{},used:{},cool:{},fails:{freellm:2},pick:'auto'};
 assert.deepStrictEqual(C.chain('build',100,sf),['gemini','freellm']);
+{
+  const BC = require('./buildcheck'), os = require('os'), fsx = require('fs'), pth = require('path');
+  const root = fsx.mkdtempSync(pth.join(os.tmpdir(), 'bc-'));
+  fsx.mkdirSync(pth.join(root, 'build')); fsx.mkdirSync(pth.join(root, 'node_modules'));
+  fsx.writeFileSync(pth.join(root, 'app.exe'), 'x'); fsx.writeFileSync(pth.join(root, 'build', 'lib.dll'), 'x');
+  fsx.writeFileSync(pth.join(root, 'node_modules', 'skip.exe'), 'x'); fsx.writeFileSync(pth.join(root, 'notes.txt'), 'x');
+  const found = BC.findBuilds(root).map(f => pth.relative(root, f)).sort();
+  assert.deepStrictEqual(found, ['app.exe', pth.join('build', 'lib.dll')]);
+  console.log('build check tests passed');
+}
 console.log('all tests passed');
 assert.strictEqual(C.parseReply('=== FILE: a.js ===\n```js\nx=1\n```\n=== END ===').files[0].content,'x=1\n');
 assert.strictEqual(C.parseReply('=== FILE: a.md ===\nhi\n```js\nx\n```\n=== END ===').files[0].content,'hi\n```js\nx\n```\n');

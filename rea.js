@@ -38,7 +38,10 @@ async function inspect({ dialog, win, shell }) {
     let output = '';
     let settled = false;
     const finish = value => { if (!settled) { settled = true; resolve(value); } };
-    const env = { ...process.env };\n    delete env.OPENROUTER_API_KEY;\n    delete env.OPENROUTER_MODEL;\n    const child = spawn(exe, [target], { cwd: __dirname, env, windowsHide: true, shell: false });
+    const env = { ...process.env };
+    delete env.OPENROUTER_API_KEY;
+    delete env.OPENROUTER_MODEL;
+    const child = spawn(exe, [target], { cwd: __dirname, env, windowsHide: true, shell: false });
     const timer = setTimeout(() => { child.kill(); finish('REA timed out after 10 minutes. Check whether it produced a partial report.'); }, 10 * 60 * 1000);
     child.stdout.on('data', chunk => { output = (output + chunk.toString()).slice(-5000); });
     child.stderr.on('data', chunk => { output = (output + chunk.toString()).slice(-5000); });

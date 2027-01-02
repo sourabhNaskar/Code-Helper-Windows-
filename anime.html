@@ -5,6 +5,7 @@
 <canvas id="c" width="960" height="540"></canvas>
 <div><button id="play">▶ Play</button><button id="back">⏮</button><button id="next">⏭</button><button id="again">↺ Start</button><button id="voice">🔊 Voices on</button><button id="look" hidden>🎨 Painted</button><button id="music">🎵 Music on</button><button id="rec">⏺ Record video</button></div>
 <p id="info">Record video saves picture and music. To save voices too, record the screen with Windows Snipping Tool.</p>
+<p><a id="dl" hidden download="anime.webm" href="#">⬇ Download video (anime.webm)</a></p>
 <script src="story.js"></script>
 <script>
 // extra parts add more scenes; art files hold the painted pictures
@@ -98,7 +99,7 @@ $('rec').onclick = () => {
   const video = c.captureStream(30), dest = audio.createMediaStreamDestination(); out.connect(dest); voiceOut.connect(dest); video.addTrack(dest.stream.getAudioTracks()[0]);
   const parts = []; rec = new MediaRecorder(video, { mimeType: 'video/webm' });
   rec.ondataavailable = e => parts.push(e.data);
-  rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); a.download = 'anime.webm'; a.click(); $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
+  rec.onstop = () => { const url = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })); const a = document.createElement('a'); a.href = url; a.download = 'anime.webm'; a.click(); const dl = $('dl'); if (dl.href && dl.href.startsWith('blob:')) URL.revokeObjectURL(dl.href); dl.href = url; dl.hidden = false; $('rec').textContent = '⏺ Record video'; $('info').textContent = 'Saved anime.webm. If nothing was saved, open index.html in Chrome or Edge and record there.'; };
   rec.start(); $('rec').textContent = '⏹ Stop recording'; stop(); scene = -1; play();
 };
 
